@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="uz" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ro'yxatdan o'tish</title>
+    <link rel="stylesheet" th:href="@{/css/auth.css}">
+</head>
+<body>
+<main class="login-page signup-page">
+    <div class="login-grid-bg" aria-hidden="true"></div>
+    <div class="login-glow signup-glow-top" aria-hidden="true"></div>
+    <div class="login-glow signup-glow-bottom" aria-hidden="true"></div>
+
+    <section class="login-card signup-card" aria-labelledby="signupTitle">
+        <div class="login-heading">
+            <p>Yangi foydalanuvchi</p>
+            <h1 id="signupTitle">Ro'yxatdan o'tish</h1>
+        </div>
+
+        <div class="login-alert error" th:if="${verificationSendError}">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 2 1 21h22L12 2zm1 15h-2v-2h2v2zm0-4h-2V8h2v5z"/>
+            </svg>
+            <p th:text="${verificationSendError}">Emailga kod yuborib bo'lmadi.</p>
+        </div>
+
+        <form th:action="@{/signup}" th:object="${registrationForm}" method="post" class="login-form signup-form">
+            <div class="login-field">
+                <label for="username">Foydalanuvchi nomi</label>
+                <div class="login-input-wrap">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5z"/>
+                    </svg>
+                    <input id="username" type="text" th:field="*{username}" th:classappend="${#fields.hasErrors('username')} ? ' input-error'" placeholder="Foydalanuvchi nomini kiriting" autocomplete="username" required>
+                </div>
+                <p class="signup-error" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></p>
+            </div>
+
+            <div class="login-field">
+                <label for="email">Email</label>
+                <div class="login-input-wrap">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M3 5h18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm0 2v.5l9 5.6 9-5.6V7H3zm18 10V9.8l-8.5 5.3a1 1 0 0 1-1 0L3 9.8V17h18z"/>
+                    </svg>
+                    <input id="email" type="email" th:field="*{email}" th:classappend="${#fields.hasErrors('email')} ? ' input-error'" placeholder="Email manzilingizni kiriting" autocomplete="email" required>
+                </div>
+                <p class="signup-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></p>
+            </div>
+
+            <div class="login-field">
+                <label for="password">Parol</label>
+                <div class="login-input-wrap">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M17 9h-1V7A4 4 0 0 0 8 7v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zM10 7a2 2 0 0 1 4 0v2h-4V7z"/>
+                    </svg>
+                    <input id="password" name="password" type="password" th:value="${registrationForm.password}" th:classappend="${#fields.hasErrors('password')} ? ' input-error'" placeholder="Kamida 8 ta belgi" autocomplete="new-password" required minlength="8">
+                    <button type="button" class="login-password-toggle" data-toggle-password="password" aria-label="Parolni ko'rsatish" title="Parolni ko'rsatish">
+                        <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 5c5 0 9 4.5 10 7-1 2.5-5 7-10 7S3 14.5 2 12c1-2.5 5-7 10-7zm0 2c-3.4 0-6.3 2.7-7.7 5 1.4 2.3 4.3 5 7.7 5s6.3-2.7 7.7-5C18.3 9.7 15.4 7 12 7zm0 2.5A2.5 2.5 0 1 1 9.5 12 2.5 2.5 0 0 1 12 9.5z"/>
+                        </svg>
+                        <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="m3.3 2 18.7 18.7-1.3 1.3-3.1-3.1A10.5 10.5 0 0 1 12 21C7 21 3 16.5 2 14c.5-1.3 1.9-3.1 3.8-4.5L2 5.3 3.3 2zm7 7 1.5 1.5A2.5 2.5 0 0 1 15.5 14l1 1A4.5 4.5 0 0 0 10.3 9zM12 7c5 0 9 4.5 10 7-.3.8-1.1 1.9-2.2 3L17 14.2V14a5 5 0 0 0-5-5h-.2L9.7 6.9A10.7 10.7 0 0 1 12 7z"/>
+                        </svg>
+                    </button>
+                </div>
+                <p class="signup-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></p>
+            </div>
+
+            <div class="login-field">
+                <label for="confirmPassword">Parolni tasdiqlash</label>
+                <div class="login-input-wrap">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M17 9h-1V7A4 4 0 0 0 8 7v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zM10 7a2 2 0 0 1 4 0v2h-4V7z"/>
+                    </svg>
+                    <input id="confirmPassword" name="confirmPassword" type="password" th:value="${registrationForm.confirmPassword}" th:classappend="${#fields.hasErrors('confirmPassword')} ? ' input-error'" placeholder="Parolni qayta kiriting" autocomplete="new-password" required minlength="8">
+                    <button type="button" class="login-password-toggle" data-toggle-password="confirmPassword" aria-label="Parolni ko'rsatish" title="Parolni ko'rsatish">
+                        <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 5c5 0 9 4.5 10 7-1 2.5-5 7-10 7S3 14.5 2 12c1-2.5 5-7 10-7zm0 2c-3.4 0-6.3 2.7-7.7 5 1.4 2.3 4.3 5 7.7 5s6.3-2.7 7.7-5C18.3 9.7 15.4 7 12 7zm0 2.5A2.5 2.5 0 1 1 9.5 12 2.5 2.5 0 0 1 12 9.5z"/>
+                        </svg>
+                        <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="m3.3 2 18.7 18.7-1.3 1.3-3.1-3.1A10.5 10.5 0 0 1 12 21C7 21 3 16.5 2 14c.5-1.3 1.9-3.1 3.8-4.5L2 5.3 3.3 2zm7 7 1.5 1.5A2.5 2.5 0 0 1 15.5 14l1 1A4.5 4.5 0 0 0 10.3 9zM12 7c5 0 9 4.5 10 7-.3.8-1.1 1.9-2.2 3L17 14.2V14a5 5 0 0 0-5-5h-.2L9.7 6.9A10.7 10.7 0 0 1 12 7z"/>
+                        </svg>
+                    </button>
+                </div>
+                <p class="signup-error" th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}"></p>
+            </div>
+
+            <p class="security-hidden-note signup-security-note">Parol kamida 8 ta belgidan iborat bo'lsin. Katta harf, kichik harf, raqam va maxsus belgi ishlating.</p>
+
+            <button type="submit" class="login-submit">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 2v.5l7 4.6 7-4.6V6H5zm14 12V8.9l-6.5 4.3a1 1 0 0 1-1 0L5 8.9V18h14z"/>
+                </svg>
+                Davom etish
+            </button>
+        </form>
+
+        <p class="login-switch signup-switch">
+            Akkauntingiz bormi?
+            <a th:href="@{/login}">
+                Sign In
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m13 5 7 7-7 7-1.4-1.4 4.6-4.6H4v-2h12.2l-4.6-4.6L13 5z"/>
+                </svg>
+            </a>
+        </p>
+    </section>
+
+    <div class="signup-verification-backdrop" th:classappend="${showVerificationDialog} ? ' is-open' : ''" id="signupVerificationBackdrop">
+        <section class="signup-verification-modal" aria-labelledby="verificationTitle" aria-modal="true" role="dialog">
+            <div class="signup-verification-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <path d="M3 5h18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm0 2v.5l9 5.6 9-5.6V7H3zm18 10V9.8l-8.5 5.3a1 1 0 0 1-1 0L3 9.8V17h18z"/>
+                </svg>
+            </div>
+            <h2 id="verificationTitle">Emailni tasdiqlash</h2>
+            <p class="signup-verification-email">
+                Kod
+                <strong th:text="${verificationEmail != null ? verificationEmail : 'emailingizga'}">foydalanuvchi@email.com</strong>
+                manziliga yuborildi
+            </p>
+
+            <div class="login-alert success" th:if="${verificationInfo}">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 13.8-3.6-3.6 1.4-1.4 2.2 2.2 4.8-4.8 1.4 1.4-6.2 6.2z"/>
+                </svg>
+                <p th:text="${verificationInfo}">Kod yuborildi</p>
+            </div>
+
+            <p class="signup-verification-timer" th:if="${verificationExpiresAt != null}">
+                Kodning amal qilish vaqti:
+                <strong data-verification-timer th:attr="data-expires-at=${verificationExpiresAt}">02:00</strong>
+            </p>
+
+            <p class="signup-verification-error" th:if="${verificationError}" th:text="${verificationError}">Xato kod kiritildi</p>
+            <p class="signup-verification-error" th:if="${verificationExpiredError}" th:text="${verificationExpiredError}">Bu kodning muddati o'tgan</p>
+
+            <form th:action="@{/signup/verify}" th:object="${verificationCodeForm}" method="post" class="signup-verification-form" id="signupVerificationForm">
+                <input type="hidden" th:field="*{pendingRegistrationId}">
+                <input type="hidden" th:field="*{code}" id="verificationCodeHidden">
+
+                <div class="signup-verification-code" id="verificationCodeGroup">
+                    <input type="text" inputmode="numeric" maxlength="1" class="signup-verification-digit" autocomplete="one-time-code">
+                    <input type="text" inputmode="numeric" maxlength="1" class="signup-verification-digit">
+                    <input type="text" inputmode="numeric" maxlength="1" class="signup-verification-digit">
+                    <input type="text" inputmode="numeric" maxlength="1" class="signup-verification-digit">
+                    <input type="text" inputmode="numeric" maxlength="1" class="signup-verification-digit">
+                    <input type="text" inputmode="numeric" maxlength="1" class="signup-verification-digit">
+                </div>
+
+                <p class="signup-error" th:if="${#fields.hasErrors('code')}" th:errors="*{code}"></p>
+
+                <button type="submit" class="signup-verification-submit">Tasdiqlash</button>
+            </form>
+
+            <form th:action="@{/signup/resend}" method="post" class="signup-verification-resend-form">
+                <input type="hidden" name="pendingRegistrationId" th:value="${verificationPendingId}">
+                <button type="submit" class="signup-verification-resend">Kodni qayta yuborish</button>
+            </form>
+        </section>
+    </div>
+</main>
+
+<script>
+    (() => {
+        document.querySelectorAll('[data-toggle-password]').forEach((button) => {
+            button.addEventListener('click', () => {
+                const input = document.getElementById(button.dataset.togglePassword);
+                if (!input) {
+                    return;
+                }
+                const selectionStart = input.selectionStart;
+                const selectionEnd = input.selectionEnd;
+                const isPassword = input.type === 'password';
+                input.type = isPassword ? 'text' : 'password';
+                button.classList.toggle('is-visible', isPassword);
+                button.setAttribute('aria-label', isPassword ? "Parolni yashirish" : "Parolni ko'rsatish");
+                input.focus({ preventScroll: true });
+                if (selectionStart !== null && selectionEnd !== null) {
+                    input.setSelectionRange(selectionStart, selectionEnd);
+                }
+            });
+        });
+
+        const backdrop = document.getElementById('signupVerificationBackdrop');
+        if (!backdrop) {
+            return;
+        }
+
+        const hiddenCodeInput = document.getElementById('verificationCodeHidden');
+        const digits = Array.from(backdrop.querySelectorAll('.signup-verification-digit'));
+        const syncCode = () => {
+            if (!hiddenCodeInput) {
+                return;
+            }
+            hiddenCodeInput.value = digits.map((input) => input.value).join('');
+        };
+
+        const applyStoredCode = () => {
+            if (!hiddenCodeInput || !hiddenCodeInput.value) {
+                return;
+            }
+            hiddenCodeInput.value.split('').slice(0, digits.length).forEach((char, index) => {
+                digits[index].value = char;
+            });
+        };
+
+        digits.forEach((input, index) => {
+            input.addEventListener('input', (event) => {
+                input.value = event.target.value.replace(/\D/g, '').slice(0, 1);
+                syncCode();
+                if (input.value && index < digits.length - 1) {
+                    digits[index + 1].focus();
+                }
+            });
+
+            input.addEventListener('keydown', (event) => {
+                if (event.key === 'Backspace' && !input.value && index > 0) {
+                    digits[index - 1].focus();
+                }
+            });
+
+            input.addEventListener('paste', (event) => {
+                event.preventDefault();
+                const value = (event.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, digits.length);
+                value.split('').forEach((char, charIndex) => {
+                    digits[charIndex].value = char;
+                });
+                syncCode();
+                const focusIndex = Math.min(value.length, digits.length - 1);
+                digits[focusIndex].focus();
+            });
+        });
+
+        applyStoredCode();
+
+        if (backdrop.classList.contains('is-open') && digits.length > 0) {
+            const firstEmpty = digits.find((input) => !input.value) || digits[0];
+            firstEmpty.focus();
+        }
+
+        const verificationForm = document.getElementById('signupVerificationForm');
+        if (verificationForm) {
+            verificationForm.addEventListener('submit', syncCode);
+        }
+
+        const timer = backdrop.querySelector('[data-verification-timer]');
+        if (timer) {
+            const expiresAt = timer.dataset.expiresAt;
+            const updateTimer = () => {
+                const target = new Date(expiresAt);
+                const diff = target.getTime() - Date.now();
+                if (Number.isNaN(target.getTime()) || diff <= 0) {
+                    timer.textContent = '00:00';
+                    return false;
+                }
+                const totalSeconds = Math.floor(diff / 1000);
+                const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+                const seconds = String(totalSeconds % 60).padStart(2, '0');
+                timer.textContent = `${minutes}:${seconds}`;
+                return true;
+            };
+
+            updateTimer();
+            const intervalId = window.setInterval(() => {
+                if (!updateTimer()) {
+                    window.clearInterval(intervalId);
+                }
+            }, 1000);
+        }
+    })();
+</script>
+</body>
+</html>

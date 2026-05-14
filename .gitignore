@@ -1,0 +1,16 @@
+.gradle/
+.gradle-user-home/
+build/
+out/
+.idea/
+*.iml
+
+# OS / editor
+Thumbs.db
+.DS_Store
+
+# Runtime files
+*.log
+
+# Local data
+data/

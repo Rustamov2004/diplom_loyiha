@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1200" viewBox="0 0 1800 1200">
+<defs>
+  <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="#0f172a" flood-opacity="0.13"/></filter>
+  <marker id="arrow" markerWidth="14" markerHeight="14" refX="10" refY="5" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8fbff"/><stop offset="1" stop-color="#eef7f5"/></linearGradient>
+</defs>
+<rect width="1800" height="1200" fill="url(#bg)"/>
+<text x="900" y="70" text-anchor="middle" font-family="Arial" font-size="42" font-weight="800" fill="#0f172a">Foydalanish holatlari diagrammasi (Use Case UML)</text>
+<rect x="410" y="125" width="980" height="980" rx="28" fill="#ffffff" stroke="#93c5fd" stroke-width="3" filter="url(#shadow)"/>
+<text x="900" y="170" text-anchor="middle" font-family="Arial" font-size="28" font-weight="800" fill="#1d4ed8">Individual ish reja va hisobot tizimi</text>
+<circle cx="180" cy="260" r="42" fill="#dbeafe" stroke="#2563eb" stroke-width="3"/>
+<path d="M180 302 L180 430 M105 350 L255 350 M180 430 L120 540 M180 430 L240 540" stroke="#2563eb" stroke-width="8" fill="none" stroke-linecap="round"/>
+<text x="180" y="590" text-anchor="middle" font-family="Arial" font-size="28" font-weight="800" fill="#0f172a">O'qituvchi</text>
+<circle cx="1620" cy="260" r="42" fill="#dcfce7" stroke="#16a34a" stroke-width="3"/>
+<path d="M1620 302 L1620 430 M1545 350 L1695 350 M1620 430 L1560 540 M1620 430 L1680 540" stroke="#16a34a" stroke-width="8" fill="none" stroke-linecap="round"/>
+<text x="1620" y="590" text-anchor="middle" font-family="Arial" font-size="28" font-weight="800" fill="#0f172a">Kafedra mudiri</text>
+<ellipse cx="680" cy="250" rx="210" ry="38" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/><text x="680" y="250" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="600" fill="#13213b">Tizimga kirish</text>
+<ellipse cx="680" cy="345" rx="210" ry="38" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/><text x="680" y="331.5" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="600" fill="#13213b">Individual ish reja</text>
+<text x="680" y="358.5" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="600" fill="#13213b">yaratish</text>
+<ellipse cx="680" cy="440" rx="210" ry="38" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/><text x="680" y="440" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="600" fill="#13213b">Rejani mudirga yuborish</text>
+<ellipse cx="680" cy="535" rx="210" ry="38" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/><text x="680" y="535" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="600" fill="#13213b">Monitoringni ko&apos;rish</text>
+<ellipse cx="680" cy="630" rx="210" ry="38" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/><text x="680" y="630" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="600" fill="#13213b">Hisobot yuborish</text>
+<ellipse cx="680" cy="725" rx="210" ry="38" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/><text x="680" y="725" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="600" fill="#13213b">Hisobotlarimni ko&apos;rish</text>
+<ellipse cx="680" cy="820" rx="210" ry="38" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/><text x="680" y="806.5" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="600" fill="#13213b">Rad etilgan rejani</text>
+<text x="680" y="833.5" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="600" fill="#13213b">o&apos;chirish</text>
+<ellipse cx="680" cy="915" rx="210" ry="38" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/><text x="680" y="901.5" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="600" fill="#13213b">Rad etilgan hisobotni</text>
+<text x="680" y="928.5" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="600" fill="#13213b">o&apos;chirish</text>
+<ellipse cx="1120" cy="295" rx="235" ry="40" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/><text x="1120" y="295" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="600" fill="#13213b">O&apos;qituvchilarni boshqarish</text>
+<ellipse cx="1120" cy="405" rx="235" ry="40" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/><text x="1120" y="405" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="600" fill="#13213b">Rejalarni ko&apos;rib chiqish</text>
+<ellipse cx="1120" cy="515" rx="235" ry="40" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/><text x="1120" y="501.5" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="600" fill="#13213b">Rejani tasdiqlash yoki rad</text>
+<text x="1120" y="528.5" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="600" fill="#13213b">etish</text>
+<ellipse cx="1120" cy="625" rx="235" ry="40" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/><text x="1120" y="625" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="600" fill="#13213b">Hisobotlarni ko&apos;rib chiqish</text>
+<ellipse cx="1120" cy="735" rx="235" ry="40" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/><text x="1120" y="721.5" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="600" fill="#13213b">Hisobotni tasdiqlash yoki</text>
+<text x="1120" y="748.5" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="600" fill="#13213b">rad etish</text>
+<ellipse cx="1120" cy="845" rx="235" ry="40" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/><text x="1120" y="831.5" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="600" fill="#13213b">Jadval shablonlarini</text>
+<text x="1120" y="858.5" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="600" fill="#13213b">boshqarish</text>
+<path d="M 260 350 L 470 250" stroke="#334155" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+
+<path d="M 260 350 L 470 345" stroke="#334155" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+
+<path d="M 260 350 L 470 440" stroke="#334155" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+
+<path d="M 260 350 L 470 535" stroke="#334155" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+
+<path d="M 260 350 L 470 630" stroke="#334155" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+
+<path d="M 260 350 L 470 725" stroke="#334155" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+
+<path d="M 260 350 L 470 820" stroke="#334155" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+
+<path d="M 260 350 L 470 915" stroke="#334155" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+
+<path d="M 1540 350 L 1355 295" stroke="#334155" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+
+<path d="M 1540 350 L 1355 405" stroke="#334155" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+
+<path d="M 1540 350 L 1355 515" stroke="#334155" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+
+<path d="M 1540 350 L 1355 625" stroke="#334155" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+
+<path d="M 1540 350 L 1355 735" stroke="#334155" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+
+<path d="M 1540 350 L 1355 845" stroke="#334155" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+
+</svg>
