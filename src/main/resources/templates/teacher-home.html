@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>O'qituvchi Oynasi</title>
     <link rel="stylesheet" th:href="@{/css/auth.css}">
+    <script defer th:src="@{/js/theme-toggle.js}"></script>
 </head>
 <body>
 <main class="enterprise-dashboard" id="enterpriseDashboard">
@@ -58,6 +59,10 @@
             </div>
 
             <div class="enterprise-profile-area">
+                <button type="button" class="theme-toggle-button" data-theme-toggle aria-label="Mavzuni almashtirish" title="Tungi rejim">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4 8.5 8.5 0 1 0 20 14.2z"/></svg>
+                    <span data-theme-label>Tungi</span>
+                </button>
                 <details class="enterprise-bell">
                     <summary aria-label="Bildirishnomalar">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zM18 16v-5a6 6 0 1 0-12 0v5l-2 2v1h16v-1l-2-2z"/></svg>
@@ -124,6 +129,24 @@
                     <p>O'rtacha bajarilish</p>
                     <strong th:text="${averageProgress} + '%'">0%</strong>
                 </article>
+                <article class="enterprise-stat-card">
+                    <div><svg class="amber" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 2 20h20L12 2zm1 14h-2v-4h2v4zm0 4h-2v-2h2v2z"/></svg></div>
+                    <em>deadline</em>
+                    <p>Kechikkanlar</p>
+                    <strong th:text="${lateTeacherCount}">0</strong>
+                </article>
+                <article class="enterprise-stat-card">
+                    <div><svg class="blue" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H7l-3 3V4zm4 4v2h8V8H8zm0 4v2h6v-2H8z"/></svg></div>
+                    <em>izoh</em>
+                    <p>Mudir izohlari</p>
+                    <strong th:text="${commentTeacherCount}">0</strong>
+                </article>
+                <article class="enterprise-stat-card">
+                    <div><svg class="purple" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 4 8 4v6c0 5-3.4 7.9-8 9-4.6-1.1-8-4-8-9V8l8-4zm0 5-4 4h2v3h4v-3h2l-4-4z"/></svg></div>
+                    <em>qayta</em>
+                    <p>Qayta yuborish</p>
+                    <strong th:text="${rejectedTeacherCount}">0</strong>
+                </article>
             </section>
 
             <section class="teacher-progress-panel">
@@ -150,6 +173,42 @@
                         <em th:text="${item.status}">Yuborilgan</em>
                         <p th:text="${item.note}">Mudir ko'rib chiqishi kutilmoqda</p>
                     </a>
+                </div>
+            </section>
+
+            <section class="enterprise-activity">
+                <div class="enterprise-activity-head">
+                    <h3>Yaqin deadline va mudir izohlari</h3>
+                    <span>Shaxsiy nazorat</span>
+                </div>
+                <div class="enterprise-table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Ish</th>
+                            <th>Bo'lim</th>
+                            <th>Muddat / Izoh</th>
+                            <th>Status</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="deadlineItem : ${upcomingDeadlines}">
+                            <td th:text="${deadlineItem.report.workName}">Ish</td>
+                            <td th:text="${deadlineItem.report.section}">Bo'lim</td>
+                            <td th:text="${deadlineItem.expired ? #temporals.format(deadlineItem.deadline, 'dd.MM.yyyy') + ' - muddati o''tgan' : #temporals.format(deadlineItem.deadline, 'dd.MM.yyyy') + ' - ' + deadlineItem.daysLeft + ' kun qoldi'}">00.00.0000</td>
+                            <td><em th:classappend="${deadlineItem.expired} ? ' danger' : ''" th:text="${deadlineItem.statusLabel}">Yaqinlashdi</em></td>
+                        </tr>
+                        <tr th:each="report : ${recentCommentedReports}">
+                            <td th:text="${report.workName}">Ish</td>
+                            <td th:text="${report.section}">Bo'lim</td>
+                            <td th:text="${report.reportResponse != null && !#strings.isEmpty(report.reportResponse) ? report.reportResponse : report.headResponse}">Izoh</td>
+                            <td><em th:text="${report.reportResponse != null && !#strings.isEmpty(report.reportResponse) ? 'Hisobot izohi' : 'Reja izohi'}">Izoh</em></td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(upcomingDeadlines) and #lists.isEmpty(recentCommentedReports)}">
+                            <td colspan="4">Hozircha deadline yoki izoh yo'q.</td>
+                        </tr>
+                        </tbody>
+                    </table>
                 </div>
             </section>
         </div>

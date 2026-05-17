@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="uz" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel</title>
+    <link rel="stylesheet" th:href="@{/css/auth.css}">
+</head>
+<body>
+<main class="enterprise-dashboard">
+    <section class="enterprise-main" style="width:100%">
+        <header class="enterprise-topbar">
+            <div class="enterprise-topbar-left">
+                <div class="enterprise-search">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4V4zm9 0h7v7h-7V4zM4 13h7v7H4v-7zm9 0h7v7h-7v-7z"/></svg>
+                    <input type="text" value="Administrator boshqaruv paneli" readonly>
+                </div>
+            </div>
+            <div class="enterprise-profile-area">
+                <div class="enterprise-user-chip">
+                    <span>AD</span>
+                    <strong th:text="${fullName}">System Admin</strong>
+                </div>
+                <form class="enterprise-top-logout-form" th:action="@{/logout}" method="post">
+                    <button type="submit" class="enterprise-top-logout-button">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17v-3H3v-4h7V7l5 5-5 5zm2 4v-2h7V5h-7V3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7z"/></svg>
+                        <span>Chiqish</span>
+                    </button>
+                </form>
+            </div>
+        </header>
+
+        <div class="enterprise-content">
+            <section class="enterprise-stat-grid">
+                <article class="enterprise-stat-card">
+                    <div><svg class="purple" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5z"/></svg></div>
+                    <p>Adminlar</p>
+                    <strong th:text="${adminCount}">1</strong>
+                </article>
+                <article class="enterprise-stat-card">
+                    <div><svg class="emerald" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm8.5 1a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></div>
+                    <p>Kafedra mudirlari</p>
+                    <strong th:text="${headCount}">0</strong>
+                </article>
+                <article class="enterprise-stat-card">
+                    <div><svg class="blue" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm8.5 1a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7zM2 20c0-4 2.7-7 6-7s6 3 6 7H2z"/></svg></div>
+                    <p>O'qituvchilar</p>
+                    <strong th:text="${teacherCount}">0</strong>
+                </article>
+                <article class="enterprise-stat-card">
+                    <div><svg class="amber" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/></svg></div>
+                    <p>Jami foydalanuvchilar</p>
+                    <strong th:text="${userCount}">0</strong>
+                </article>
+            </section>
+
+            <section class="enterprise-hub">
+                <div class="enterprise-section-head">
+                    <div>
+                        <h2>Admin boshqaruvi</h2>
+                        <p>Foydalanuvchilar va rollarni markazlashgan boshqarish</p>
+                    </div>
+                    <a th:href="@{/admin/users}">Foydalanuvchilarni boshqarish</a>
+                </div>
+            </section>
+        </div>
+    </section>
+</main>
+</body>
+</html>

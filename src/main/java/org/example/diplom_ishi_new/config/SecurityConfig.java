@@ -8,6 +8,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.http.HttpStatus;
 import org.example.diplom_ishi_new.auth.UserService;
 
@@ -15,17 +16,18 @@ import org.example.diplom_ishi_new.auth.UserService;
 public class  SecurityConfig {
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, UserService userService) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/login", "/signup", "/signup/**", "/css/**", "/h2-console/**").permitAll()
+                        .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers("/teachers/**", "/plans/**", "/groups-subjects/**", "/monitoring/**").hasRole("HEAD")
                         .requestMatchers("/teacher-panel", "/teacher/**").hasRole("TEACHER")
                         .anyRequest().authenticated())
                 .formLogin(form -> form
                         .loginPage("/login")
                         .failureUrl("/login?error")
-                        .defaultSuccessUrl("/", true)
+                        .successHandler(authenticationSuccessHandler(userService))
                         .permitAll())
                 .logout(logout -> logout
                         .invalidateHttpSession(true)
@@ -61,5 +63,13 @@ public class  SecurityConfig {
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder(12);
+    }
+
+    @Bean
+    public AuthenticationSuccessHandler authenticationSuccessHandler(UserService userService) {
+        return (request, response, authentication) -> {
+            userService.recordSuccessfulLogin(authentication.getName());
+            response.sendRedirect("/");
+        };
     }
 }

@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="uz" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Users</title>
+    <link rel="stylesheet" th:href="@{/css/auth.css}">
+    <script defer th:src="@{/js/theme-toggle.js}"></script>
+</head>
+<body>
+<main class="enterprise-dashboard" id="enterpriseDashboard">
+    <button type="button" class="enterprise-sidebar-overlay" id="closeEnterpriseSidebarOverlay" aria-label="Menyuni yopish"></button>
+    <aside class="enterprise-sidebar" id="enterpriseSidebar">
+        <div class="enterprise-brand">
+            <span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3zm-1 14-4-4 1.4-1.4 2.6 2.6 5.6-5.6L18 9l-7 7z"/></svg>
+            </span>
+            <strong>PRO-ACADEMY</strong>
+            <button type="button" class="enterprise-sidebar-close" id="closeEnterpriseSidebar" aria-label="Menyuni yopish">x</button>
+        </div>
+
+        <nav class="enterprise-nav">
+            <a class="active" href="#admin-stats" data-admin-section-link="admin-stats">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4V4zm9 0h7v7h-7V4zM4 13h7v7H4v-7zm9 0h7v7h-7v-7z"/></svg>
+                <span>Asosiy Panel</span>
+            </a>
+            <a href="#admin-create-user" data-admin-section-link="admin-create-user">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5zm9-10v3h3v2h-3v3h-2V9h-3V7h3V4h2z"/></svg>
+                <span>Foydalanuvchilar</span>
+            </a>
+            <a href="#admin-faculties" data-admin-section-link="admin-faculties">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5 12 12l9-4.5L12 3zm-7 7.8V16l7 3.5 7-3.5v-5.2L12 15l-7-4.2z"/></svg>
+                <span>Fakultetlar</span>
+            </a>
+            <a href="#admin-users-table" data-admin-section-link="admin-users-table">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm8.5 1a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7zM2 20c0-4 2.7-7 6-7s6 3 6 7H2zm11.5 0c-.3-2.1-1.2-3.9-2.5-5.2 1-.6 2.2-.8 3.5-.8 3 0 5.5 2.5 5.5 6h-6.5z"/></svg>
+                <span>Mudir va o'qituvchilar</span>
+            </a>
+            <a href="#admin-audit-log" data-admin-section-link="admin-audit-log">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16v2H2V3h2v16zm2-2V9h3v8H6zm5 0V5h3v12h-3zm5 0v-6h3v6h-3z"/></svg>
+                <span>Audit log</span>
+            </a>
+        </nav>
+    </aside>
+
+    <section class="enterprise-main">
+        <header class="enterprise-topbar" id="admin-top">
+            <div class="enterprise-topbar-left">
+                <button type="button" class="enterprise-menu-toggle" id="openEnterpriseSidebar" aria-label="Menyuni ochish">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+                <div class="enterprise-search">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 20-5.7-5.7a7 7 0 1 0-1.4 1.4L20 21l1-1zM5 10a5 5 0 1 1 5 5 5 5 0 0 1-5-5z"/></svg>
+                    <input type="text" placeholder="Foydalanuvchi yoki fakultet qidirish...">
+                </div>
+            </div>
+
+            <div class="enterprise-profile-area">
+                <button type="button" class="theme-toggle-button" data-theme-toggle aria-label="Mavzuni almashtirish" title="Tungi rejim">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4 8.5 8.5 0 1 0 20 14.2z"/></svg>
+                    <span data-theme-label>Tungi</span>
+                </button>
+                <div class="enterprise-divider"></div>
+                <div class="enterprise-user-chip">
+                    <span>AD</span>
+                    <strong>Admin</strong>
+                </div>
+                <form class="enterprise-top-logout-form" th:action="@{/logout}" method="post">
+                    <button type="submit" class="enterprise-top-logout-button">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17v-3H3v-4h7V7l5 5-5 5zm2 4v-2h7V5h-7V3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7z"/></svg>
+                        <span>Chiqish</span>
+                    </button>
+                </form>
+            </div>
+        </header>
+
+        <div class="enterprise-content">
+            <section class="teachers-page">
+
+        <div class="teachers-title-row">
+            <div>
+                <p class="eyebrow">Administrator paneli</p>
+                <h1>Foydalanuvchilar va rollar</h1>
+            </div>
+        </div>
+
+        <div th:if="${param.created}" class="message success auto-dismiss-message">Foydalanuvchi muvaffaqiyatli yaratildi.</div>
+        <div th:if="${param.deleted}" class="message success auto-dismiss-message">Foydalanuvchi o'chirildi.</div>
+        <div th:if="${param.updated}" class="message success auto-dismiss-message">Foydalanuvchi ma'lumotlari yangilandi.</div>
+        <div th:if="${param.statusUpdated}" class="message success auto-dismiss-message">Foydalanuvchi holati yangilandi.</div>
+        <div th:if="${param.facultyCreated}" class="message success auto-dismiss-message">Fakultet qo'shildi.</div>
+        <div th:if="${param.facultyUpdated}" class="message success auto-dismiss-message">Fakultet yangilandi.</div>
+        <div th:if="${param.auditCleared}" class="message success auto-dismiss-message">Audit log tozalandi.</div>
+        <div th:if="${adminError}" class="message error" th:text="${adminError}"></div>
+
+        <section class="teacher-form-panel teacher-form-card is-open admin-panel-section" id="admin-stats">
+            <h2>Admin statistikasi</h2>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:16px;">
+                <div class="teachers-table-card" style="padding:20px;">
+                    <strong>Adminlar</strong>
+                    <div style="font-size:32px; font-weight:800; margin-top:8px;" th:text="${adminCount}">1</div>
+                </div>
+                <div class="teachers-table-card" style="padding:20px;">
+                    <strong>Mudirlar</strong>
+                    <div style="font-size:32px; font-weight:800; margin-top:8px;" th:text="${headCount}">0</div>
+                </div>
+                <div class="teachers-table-card" style="padding:20px;">
+                    <strong>O'qituvchilar</strong>
+                    <div style="font-size:32px; font-weight:800; margin-top:8px;" th:text="${teacherCount}">0</div>
+                </div>
+                <div class="teachers-table-card" style="padding:20px;">
+                    <strong>Faol</strong>
+                    <div style="font-size:32px; font-weight:800; margin-top:8px;" th:text="${activeCount}">0</div>
+                </div>
+                <div class="teachers-table-card" style="padding:20px;">
+                    <strong>Kutilmoqda</strong>
+                    <div style="font-size:32px; font-weight:800; margin-top:8px;" th:text="${pendingCount}">0</div>
+                </div>
+                <div class="teachers-table-card" style="padding:20px;">
+                    <strong>Bloklangan</strong>
+                    <div style="font-size:32px; font-weight:800; margin-top:8px;" th:text="${blockedCount}">0</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="teacher-form-panel teacher-form-card is-open admin-panel-section" id="admin-create-user" hidden>
+            <h2>Yangi foydalanuvchi yaratish</h2>
+            <form class="grid-form" th:action="@{/admin/users}" th:object="${adminUserForm}" method="post" autocomplete="off">
+                <div class="field-block wide">
+                    <input type="text" th:field="*{fullName}" placeholder="F.I.Sh" autocomplete="off">
+                    <p class="field-error" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></p>
+                </div>
+                <div class="field-block">
+                    <input type="text" th:field="*{username}" placeholder="Login kiriting" autocomplete="off" spellcheck="false">
+                    <p class="field-error" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></p>
+                </div>
+                <div class="field-block">
+                    <div class="login-input-wrap">
+                        <input type="password" th:field="*{password}" id="adminCreatePassword" placeholder="Parol kiriting" autocomplete="new-password">
+                        <button type="button" class="login-password-toggle" data-toggle-password="adminCreatePassword" aria-label="Parolni ko'rsatish" title="Parolni ko'rsatish">
+                            <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5c5 0 9 4.5 10 7-1 2.5-5 7-10 7S3 14.5 2 12c1-2.5 5-7 10-7zm0 2c-3.4 0-6.3 2.7-7.7 5 1.4 2.3 4.3 5 7.7 5s6.3-2.7 7.7-5C18.3 9.7 15.4 7 12 7zm0 2.5A2.5 2.5 0 1 1 9.5 12 2.5 2.5 0 0 1 12 9.5z"/></svg>
+                            <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="m3.3 2 18.7 18.7-1.3 1.3-3.1-3.1A10.5 10.5 0 0 1 12 21C7 21 3 16.5 2 14c.5-1.3 1.9-3.1 3.8-4.5L2 5.3 3.3 2zm7 7 1.5 1.5A2.5 2.5 0 0 1 15.5 14l1 1A4.5 4.5 0 0 0 10.3 9zM12 7c5 0 9 4.5 10 7-.3.8-1.1 1.9-2.2 3L17 14.2V14a5 5 0 0 0-5-5h-.2L9.7 6.9A10.7 10.7 0 0 1 12 7z"/></svg>
+                        </button>
+                    </div>
+                    <p class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></p>
+                </div>
+                <div class="field-block">
+                    <select th:field="*{role}">
+                        <option value="">Rolni tanlang</option>
+                        <option value="HEAD">Mudir</option>
+                        <option value="TEACHER">O'qituvchi</option>
+                    </select>
+                    <p class="field-error" th:if="${#fields.hasErrors('role')}" th:errors="*{role}"></p>
+                </div>
+                <div class="field-block">
+                    <select th:field="*{faculty}">
+                        <option value="">Fakultetni tanlang</option>
+                        <option th:each="facultyItem : ${faculties}" th:value="${facultyItem.name}" th:text="${facultyItem.name}">DIF</option>
+                    </select>
+                    <p class="field-error" th:if="${#fields.hasErrors('faculty')}" th:errors="*{faculty}"></p>
+                </div>
+                <div class="field-block wide">
+                    <input type="text" th:field="*{phoneNumber}" id="adminPhoneNumber" inputmode="numeric" autocomplete="tel-national" placeholder="+99888-204-75-41">
+                    <p class="field-error" th:if="${#fields.hasErrors('phoneNumber')}" th:errors="*{phoneNumber}"></p>
+                </div>
+                <button type="submit">Yaratish</button>
+            </form>
+        </section>
+
+        <section class="teacher-form-panel teacher-form-card is-open admin-panel-section" id="admin-faculties" hidden>
+            <h2>Fakultet qo'shish</h2>
+            <form class="grid-form" th:action="@{/admin/faculties}" th:object="${facultyForm}" method="post">
+                <div class="field-block wide">
+                    <input type="text" th:field="*{name}" placeholder="Fakultet nomini kiriting">
+                    <p class="field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></p>
+                </div>
+                <button type="submit">Fakultet qo'shish</button>
+            </form>
+            <div class="teachers-table-wrap" style="margin-top:20px;">
+                <table class="teachers-modern-table">
+                    <thead>
+                    <tr>
+                        <th>Fakultet</th>
+                        <th class="center">Tahrirlash</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="facultyItem : ${faculties}">
+                        <td th:text="${facultyItem.name}">DIF</td>
+                        <td class="center">
+                            <div class="faculty-edit-actions">
+                                <button type="button"
+                                        class="teacher-action edit faculty-edit-toggle"
+                                        th:attr="data-faculty-edit=${facultyItem.id}"
+                                        title="Tahrirlash"
+                                        aria-label="Fakultetni tahrirlash">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4.2L19.5 8.7l-4.2-4.2L4 15.8V20zM16.7 3.1l4.2 4.2 1.3-1.3c.7-.7.7-1.9 0-2.6l-1.6-1.6c-.7-.7-1.9-.7-2.6 0l-1.3 1.3z"/></svg>
+                                </button>
+                                <form class="inline-form faculty-edit-form"
+                                      th:action="@{/admin/faculties/{id}/edit(id=${facultyItem.id})}"
+                                      method="post"
+                                      th:attr="data-faculty-form=${facultyItem.id}"
+                                      hidden>
+                                    <input type="text" name="name" th:value="${facultyItem.name}" class="faculty-edit-input">
+                                    <button type="submit" class="faculty-save-button">Saqlash</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(faculties)}">
+                        <td colspan="2">Hozircha fakultetlar qo'shilmagan.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="teachers-table-card admin-panel-section" id="admin-users-table" hidden>
+            <div class="teachers-table-head">
+                <h2>
+                    <span id="adminUserTypeTitle" th:text="${selectedType == 'HEAD' ? 'Mudirlar' : 'O''qituvchilar'}">Mudirlar</span>
+                    <small id="adminUserTypeCount"
+                           th:text="${selectedType == 'HEAD' ? #lists.size(headUsers) + ' ta' : #lists.size(teacherUsers) + ' ta'}">0 ta</small>
+                </h2>
+                <div style="display:flex; gap:12px; flex-wrap:wrap;">
+                    <button type="button"
+                            id="showHeadUsersButton"
+                            class="admin-switch-button"
+                            th:classappend="${selectedType == 'HEAD' ? ' teacher-add-button' : 'teacher-search-pill'}"
+                            style="padding:10px 18px;">Mudirlar</button>
+                    <button type="button"
+                            id="showTeacherUsersButton"
+                            class="admin-switch-button"
+                            th:classappend="${selectedType == 'TEACHER' ? ' teacher-add-button' : 'teacher-search-pill'}"
+                            style="padding:10px 18px;">O'qituvchilar</button>
+                </div>
+            </div>
+            <div class="teachers-table-wrap">
+                <table class="teachers-modern-table">
+                    <thead>
+                    <tr>
+                        <th>F.I.Sh</th>
+                        <th>Login</th>
+                        <th>Oxirgi kirish</th>
+                        <th>Fakultet</th>
+                        <th>Lavozim</th>
+                        <th>Bo'lim</th>
+                        <th>Active</th>
+                        <th class="center">Amallar</th>
+                    </tr>
+                    </thead>
+                    <tbody id="headUsersTableBody" th:hidden="${selectedType != 'HEAD'}">
+                    <tr th:each="userItem : ${headUsers}">
+                        <td th:text="${userItem.fullName}">User</td>
+                        <td th:text="${userItem.username}">login</td>
+                        <td th:text="${userItem.lastLoginAt == null ? 'Kirmagan' : #temporals.format(userItem.lastLoginAt, 'dd.MM.yyyy HH:mm')}">-</td>
+                        <td th:text="${userItem.faculty == null ? '-' : userItem.faculty}">DIF</td>
+                        <td th:text="${userItem.position == null ? '-' : userItem.position}">-</td>
+                        <td th:text="${userItem.department == null ? '-' : userItem.department}">-</td>
+                        <td>
+                            <form th:action="@{/admin/users/{id}/toggle-active(id=${userItem.id})}" method="post">
+                                <input type="hidden" name="type" th:value="${selectedType}">
+                                <button type="submit"
+                                        th:text="${userItem.status.name() == 'PENDING' ? 'Tasdiqlash' : userItem.status.name() == 'ACTIVE' ? 'Bloklash' : 'Faollashtirish'}"
+                                        th:style="${userItem.status.name() == 'PENDING' ? 'border:none; padding:8px 14px; background:#fff4dc; color:#b7791f; box-shadow:none;' : userItem.status.name() == 'ACTIVE' ? 'border:none; padding:8px 14px;' : 'border:none; padding:8px 14px; background:#ffe8ea; color:#c32445; box-shadow:none;'}">
+                                    Holat
+                                </button>
+                            </form>
+                        </td>
+                        <td class="center">
+                            <a class="teacher-action edit" th:href="@{/admin/users/{id}/edit(id=${userItem.id},type='HEAD')}" title="Tahrirlash" aria-label="Foydalanuvchini tahrirlash">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4.2L19.5 8.7l-4.2-4.2L4 15.8V20zM16.7 3.1l4.2 4.2 1.3-1.3c.7-.7.7-1.9 0-2.6l-1.6-1.6c-.7-.7-1.9-.7-2.6 0l-1.3 1.3z"/></svg>
+                            </a>
+                            <form class="inline-form" th:action="@{/admin/users/{id}/delete(id=${userItem.id})}" method="post" onsubmit="return confirm('Foydalanuvchi o\\'chirilsinmi?');">
+                                <input type="hidden" name="type" value="HEAD">
+                                <button class="teacher-action delete" type="submit" title="O'chirish" aria-label="Foydalanuvchini o'chirish">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-.8 12H6.8L6 9zm4 2v8h2v-8h-2zm4 0v8h2v-8h-2z"/></svg>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(headUsers)}">
+                        <td colspan="8">Hozircha mudirlar mavjud emas.</td>
+                    </tr>
+                    </tbody>
+                    <tbody id="teacherUsersTableBody" th:hidden="${selectedType == 'HEAD'}">
+                    <tr th:each="userItem : ${teacherUsers}">
+                        <td th:text="${userItem.fullName}">User</td>
+                        <td th:text="${userItem.username}">login</td>
+                        <td th:text="${userItem.lastLoginAt == null ? 'Kirmagan' : #temporals.format(userItem.lastLoginAt, 'dd.MM.yyyy HH:mm')}">-</td>
+                        <td th:text="${userItem.faculty == null ? '-' : userItem.faculty}">DIF</td>
+                        <td th:text="${userItem.position == null ? '-' : userItem.position}">-</td>
+                        <td th:text="${userItem.department == null ? '-' : userItem.department}">-</td>
+                        <td>
+                            <form th:action="@{/admin/users/{id}/toggle-active(id=${userItem.id})}" method="post">
+                                <input type="hidden" name="type" value="TEACHER">
+                                <button type="submit"
+                                        th:text="${userItem.status.name() == 'PENDING' ? 'Tasdiqlash' : userItem.status.name() == 'ACTIVE' ? 'Bloklash' : 'Faollashtirish'}"
+                                        th:style="${userItem.status.name() == 'PENDING' ? 'border:none; padding:8px 14px; background:#fff4dc; color:#b7791f; box-shadow:none;' : userItem.status.name() == 'ACTIVE' ? 'border:none; padding:8px 14px;' : 'border:none; padding:8px 14px; background:#ffe8ea; color:#c32445; box-shadow:none;'}">
+                                    Holat
+                                </button>
+                            </form>
+                        </td>
+                        <td class="center">
+                            <a class="teacher-action edit" th:href="@{/admin/users/{id}/edit(id=${userItem.id},type='TEACHER')}" title="Tahrirlash" aria-label="Foydalanuvchini tahrirlash">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4.2L19.5 8.7l-4.2-4.2L4 15.8V20zM16.7 3.1l4.2 4.2 1.3-1.3c.7-.7.7-1.9 0-2.6l-1.6-1.6c-.7-.7-1.9-.7-2.6 0l-1.3 1.3z"/></svg>
+                            </a>
+                            <form class="inline-form" th:action="@{/admin/users/{id}/delete(id=${userItem.id})}" method="post" onsubmit="return confirm('Foydalanuvchi o\\'chirilsinmi?');">
+                                <input type="hidden" name="type" value="TEACHER">
+                                <button class="teacher-action delete" type="submit" title="O'chirish" aria-label="Foydalanuvchini o'chirish">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-.8 12H6.8L6 9zm4 2v8h2v-8h-2zm4 0v8h2v-8h-2z"/></svg>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(teacherUsers)}">
+                        <td colspan="8">Hozircha o'qituvchilar mavjud emas.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="teachers-table-card admin-panel-section" id="admin-audit-log" hidden>
+            <div class="teachers-table-head">
+                <h2><span>Audit log</span><small th:text="|${#lists.size(auditLogs)} ta|">0 ta</small></h2>
+                <form th:action="@{/admin/audit/clear}" method="post" onsubmit="return confirm('Barcha audit loglar tozalansinmi?');">
+                    <button type="submit" class="teacher-search-pill" style="cursor:pointer;">Tozalash</button>
+                </form>
+            </div>
+            <div class="teachers-table-wrap">
+                <table class="teachers-modern-table">
+                    <thead>
+                    <tr>
+                        <th>Vaqt</th>
+                        <th>Admin</th>
+                        <th>Amal</th>
+                        <th>Tafsilot</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="logItem : ${auditLogs}">
+                        <td th:text="${#temporals.format(logItem.createdAt, 'dd.MM.yyyy HH:mm')}">00.00.0000</td>
+                        <td th:text="${logItem.actorUsername}">admin</td>
+                        <td th:text="${logItem.action}">ACTION</td>
+                        <td th:text="${logItem.details}">details</td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(auditLogs)}">
+                        <td colspan="4">Hozircha audit log mavjud emas.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+            </section>
+        </div>
+    </section>
+</main>
+<script>
+    const enterpriseDashboard = document.getElementById('enterpriseDashboard');
+    const enterpriseSidebar = document.getElementById('enterpriseSidebar');
+    const openEnterpriseSidebar = document.getElementById('openEnterpriseSidebar');
+    const closeEnterpriseSidebar = document.getElementById('closeEnterpriseSidebar');
+    const closeEnterpriseSidebarOverlay = document.getElementById('closeEnterpriseSidebarOverlay');
+
+    const closeSidebar = () => enterpriseDashboard?.classList.remove('sidebar-open');
+    const openSidebar = () => enterpriseDashboard?.classList.add('sidebar-open');
+
+    openEnterpriseSidebar?.addEventListener('click', openSidebar);
+    closeEnterpriseSidebar?.addEventListener('click', closeSidebar);
+    closeEnterpriseSidebarOverlay?.addEventListener('click', closeSidebar);
+
+    const adminSections = document.querySelectorAll('.admin-panel-section');
+    const adminLinks = enterpriseSidebar?.querySelectorAll('[data-admin-section-link]') || [];
+    const adminUserTypeTitle = document.getElementById('adminUserTypeTitle');
+    const adminUserTypeCount = document.getElementById('adminUserTypeCount');
+    const headUsersTableBody = document.getElementById('headUsersTableBody');
+    const teacherUsersTableBody = document.getElementById('teacherUsersTableBody');
+    const showHeadUsersButton = document.getElementById('showHeadUsersButton');
+    const showTeacherUsersButton = document.getElementById('showTeacherUsersButton');
+
+    const openAdminSection = (sectionId) => {
+        adminSections.forEach((section) => {
+            section.hidden = section.id !== sectionId;
+        });
+        adminLinks.forEach((link) => {
+            link.classList.toggle('active', link.dataset.adminSectionLink === sectionId);
+        });
+    };
+
+    adminLinks.forEach((link) => {
+        link.addEventListener('click', () => {
+            openAdminSection(link.dataset.adminSectionLink);
+            closeSidebar();
+        });
+    });
+
+    openAdminSection('admin-stats');
+
+    const openAdminUserType = (type) => {
+        const showHeads = type === 'HEAD';
+        if (headUsersTableBody) headUsersTableBody.hidden = !showHeads;
+        if (teacherUsersTableBody) teacherUsersTableBody.hidden = showHeads;
+        if (adminUserTypeTitle) adminUserTypeTitle.textContent = showHeads ? 'Mudirlar' : "O'qituvchilar";
+        if (adminUserTypeCount) {
+            const count = showHeads
+                ? headUsersTableBody?.querySelectorAll('tr').length || 0
+                : teacherUsersTableBody?.querySelectorAll('tr').length || 0;
+            const emptyOffset = (showHeads ? headUsersTableBody : teacherUsersTableBody)?.querySelector('td[colspan="8"]') ? 1 : 0;
+            adminUserTypeCount.textContent = `${Math.max(0, count - emptyOffset)} ta`;
+        }
+        showHeadUsersButton?.classList.toggle('teacher-add-button', showHeads);
+        showHeadUsersButton?.classList.toggle('teacher-search-pill', !showHeads);
+        showTeacherUsersButton?.classList.toggle('teacher-add-button', !showHeads);
+        showTeacherUsersButton?.classList.toggle('teacher-search-pill', showHeads);
+    };
+
+    showHeadUsersButton?.addEventListener('click', () => openAdminUserType('HEAD'));
+    showTeacherUsersButton?.addEventListener('click', () => openAdminUserType('TEACHER'));
+    openAdminUserType('[[${selectedType}]]');
+
+    document.querySelectorAll('.faculty-edit-toggle').forEach((button) => {
+        button.addEventListener('click', () => {
+            const form = document.querySelector(`[data-faculty-form="${button.dataset.facultyEdit}"]`);
+            if (!form) return;
+            form.hidden = !form.hidden;
+            const input = form.querySelector('input[name="name"]');
+            if (!form.hidden && input) {
+                input.focus();
+                input.select();
+            }
+        });
+    });
+
+    document.querySelectorAll('[data-toggle-password]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const input = document.getElementById(button.dataset.togglePassword);
+            if (!input) return;
+            const isPassword = input.type === 'password';
+            input.type = isPassword ? 'text' : 'password';
+            button.classList.toggle('is-visible', isPassword);
+        });
+    });
+
+    const adminPhoneNumberInput = document.getElementById('adminPhoneNumber');
+    if (adminPhoneNumberInput) {
+        const prefix = '+998';
+        const formatPhoneValue = (rawValue) => {
+            const digits = rawValue.replace(/\D/g, '');
+            const localDigits = digits.startsWith('998') ? digits.slice(3, 12) : digits.slice(0, 9);
+            let formatted = prefix;
+            if (localDigits.length > 0) formatted += localDigits.slice(0, 2);
+            if (localDigits.length > 2) formatted += '-' + localDigits.slice(2, 5);
+            if (localDigits.length > 5) formatted += '-' + localDigits.slice(5, 7);
+            if (localDigits.length > 7) formatted += '-' + localDigits.slice(7, 9);
+            return formatted;
+        };
+        adminPhoneNumberInput.value = adminPhoneNumberInput.value ? formatPhoneValue(adminPhoneNumberInput.value) : prefix;
+        adminPhoneNumberInput.addEventListener('input', () => adminPhoneNumberInput.value = formatPhoneValue(adminPhoneNumberInput.value));
+    }
+</script>
+</body>
+</html>

@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>O'qituvchilar</title>
     <link rel="stylesheet" th:href="@{/css/auth.css}">
+    <script defer th:src="@{/js/theme-toggle.js}"></script>
 </head>
 <body>
 <main class="teachers-page-shell">
@@ -47,6 +48,7 @@
         <section id="teacherFormPanel" class="teacher-form-panel teacher-form-card" th:classappend="${showTeacherForm} ? ' is-open' : ''" th:attr="hidden=${showTeacherForm} ? null : 'hidden'">
             <h2>Yangi o'qituvchi qo'shish</h2>
             <form class="grid-form" th:action="@{/teachers}" th:object="${teacherForm}" method="post">
+                <input type="hidden" th:field="*{faculty}">
                 <div class="field-block wide">
                     <input type="text" th:field="*{fullName}" placeholder="O'qituvchi F.I.Sh">
                     <p class="field-error" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></p>
@@ -87,6 +89,7 @@
                     <tr>
                         <th>O'qituvchi F.I.Sh</th>
                         <th>Login</th>
+                        <th>Fakultet</th>
                         <th>Kafedra &amp; Lavozim</th>
                         <th>Aloqa</th>
                         <th class="center">Amallar</th>
@@ -99,7 +102,7 @@
                                 <span class="teacher-avatar" th:text="${#strings.substring(teacher.fullName == null || #strings.isEmpty(teacher.fullName) ? teacher.username : teacher.fullName, 0, 1)}">O</span>
                                 <div>
                                     <strong th:text="${teacher.fullName}">Namuna O'qituvchi</strong>
-                                    <small>Active</small>
+                                    <span class="teacher-status-pill active">Faol</span>
                                 </div>
                             </div>
                         </td>
@@ -120,6 +123,7 @@
                                 </button>
                             </div>
                         </td>
+                        <td th:text="${teacher.faculty == null ? '-' : teacher.faculty}">DIF</td>
                         <td>
                             <div class="teacher-meta-line">
                                 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -162,7 +166,7 @@
                         </td>
                     </tr>
                     <tr th:if="${#lists.isEmpty(teachers)}">
-                        <td colspan="5">Hozircha o'qituvchilar qo'shilmagan.</td>
+                        <td colspan="6">Hozircha o'qituvchilar qo'shilmagan.</td>
                     </tr>
                     </tbody>
                 </table>

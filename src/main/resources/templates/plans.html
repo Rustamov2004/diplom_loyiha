@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Individual Ish Rejalari</title>
     <link rel="stylesheet" th:href="@{/css/auth.css}">
+    <script defer th:src="@{/js/theme-toggle.js}"></script>
 </head>
 <body>
 <main class="work-plans-shell">
@@ -50,7 +51,8 @@
 
             <div class="work-plan-list">
                 <a class="work-plan-card"
-                   th:each="teacher, iter : ${teachers}"
+                   th:each="item : ${teacherProgress}"
+                   th:with="teacher=${item.teacher}, progress=${item.averageProgress}"
                    th:href="@{/plans/teachers/{id}(id=${teacher.id})}"
                    th:attr="data-search=${teacher.fullName == null ? teacher.username : teacher.fullName}">
                     <div class="work-plan-person">
@@ -68,7 +70,7 @@
                     <div class="work-plan-meta">
                         <div class="work-status-block">
                             <span>Holati</span>
-                            <b class="work-status-badge checking">
+                            <b class="work-status-badge checking" th:text="${item.status}">
                                 <svg viewBox="0 0 24 24" aria-hidden="true">
                                     <path d="M12 2 2 20h20L12 2zm1 15h-2v-2h2v2zm0-4h-2V8h2v5z"/>
                                 </svg>
@@ -79,7 +81,7 @@
                             <span>Oxirgi yangilanish</span>
                             <b>-</b>
                         </div>
-                        <div class="work-progress-block" th:with="progress=${iter.index % 3 == 0 ? 100 : (iter.index % 3 == 1 ? 65 : 0)}">
+                        <div class="work-progress-block">
                             <div>
                                 <span>Bajarilishi</span>
                                 <b th:text="|${progress}%|">0%</b>

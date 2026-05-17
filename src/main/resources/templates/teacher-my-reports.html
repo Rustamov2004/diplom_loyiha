@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Hisobotlarim</title>
     <link rel="stylesheet" th:href="@{/css/auth.css}">
+    <script defer th:src="@{/js/theme-toggle.js}"></script>
 </head>
 <body>
 <button type="button" class="back-button" onclick="if (window.history.length > 1) { window.history.back(); } else { window.location.href = '/teacher-panel'; }" aria-label="Orqaga qaytish">&larr; Orqaga</button>
@@ -19,25 +20,39 @@
         </div>
 
         <section class="feature-grid">
-            <a class="feature-card" th:href="@{/teacher/my-reports/teaching}">
-                <span class="feature-index">01</span>
-                <h2>O'quv ishlari</h2>
+            <a class="feature-card" th:each="item : ${sectionProgress}" th:href="@{/teacher/my-reports/{sectionKey}(sectionKey=${item.sectionKey})}">
+                <span class="feature-index" th:text="${item.progress} + '%'">01</span>
+                <h2 th:text="${item.sectionTitle}">O'quv ishlari</h2>
+                <p th:text="${item.status}">Status</p>
+                <strong th:text="|${item.progress}%|">0%</strong>
             </a>
+        </section>
 
-            <a class="feature-card" th:href="@{/teacher/my-reports/methodical}">
-                <span class="feature-index">02</span>
-                <h2>Ilmiy-uslubiy ishlar</h2>
-            </a>
-
-            <a class="feature-card" th:href="@{/teacher/my-reports/research}">
-                <span class="feature-index">03</span>
-                <h2>Ilmiy-tadqiqot ishlari</h2>
-            </a>
-
-            <a class="feature-card" th:href="@{/teacher/my-reports/mentorship}">
-                <span class="feature-index">04</span>
-                <h2>Ustoz-shogird ishlari</h2>
-            </a>
+        <section class="teachers-table-card" style="margin-top:24px;">
+            <div class="teachers-table-head">
+                <h2><span>So'nggi mudir izohlari</span><small th:text="|${#lists.size(recentCommentedReports)} ta|">0 ta</small></h2>
+            </div>
+            <div class="teachers-table-wrap">
+                <table class="teachers-modern-table">
+                    <thead>
+                    <tr>
+                        <th>Bo'lim</th>
+                        <th>Ish</th>
+                        <th>Izoh</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="report : ${recentCommentedReports}">
+                        <td th:text="${report.section}">Bo'lim</td>
+                        <td th:text="${report.workName}">Ish</td>
+                        <td th:text="${report.reportResponse != null && !#strings.isEmpty(report.reportResponse) ? report.reportResponse : report.headResponse}">Izoh</td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(recentCommentedReports)}">
+                        <td colspan="3">Hozircha mudir izohlari yo'q.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
         </section>
     </section>
 </main>

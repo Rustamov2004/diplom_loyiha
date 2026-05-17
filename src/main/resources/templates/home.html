@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kafedra Mudiri Paneli</title>
     <link rel="stylesheet" th:href="@{/css/auth.css}">
+    <script defer th:src="@{/js/theme-toggle.js}"></script>
 </head>
 <body>
 <main class="enterprise-dashboard" id="enterpriseDashboard">
@@ -62,6 +63,10 @@
             </div>
 
             <div class="enterprise-profile-area">
+                <button type="button" class="theme-toggle-button" data-theme-toggle aria-label="Mavzuni almashtirish" title="Tungi rejim">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4 8.5 8.5 0 1 0 20 14.2z"/></svg>
+                    <span data-theme-label>Tungi</span>
+                </button>
                 <details class="enterprise-bell">
                     <summary aria-label="Bildirishnomalar">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zM18 16v-5a6 6 0 1 0-12 0v5l-2 2v1h16v-1l-2-2z"/></svg>
@@ -113,9 +118,9 @@
                 </article>
                 <article class="enterprise-stat-card">
                     <div><svg class="purple" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16v2H2V3h2v16zm2-2 4-5 4 3 5-8 1.7 1-6 9.5-4.3-3.2L7.6 18 6 17z"/></svg></div>
-                    <em>+5%</em>
-                    <p>KPI Ko'rsatkichi</p>
-                    <strong>92%</strong>
+                    <em>deadline</em>
+                    <p>Kechikkanlar</p>
+                    <strong th:text="${lateCount}">0</strong>
                 </article>
             </section>
 
@@ -157,7 +162,7 @@
 
             <section class="enterprise-activity">
                 <div class="enterprise-activity-head">
-                    <h3>Oxirgi monitoring natijalari</h3>
+                    <h3>Faollik va topshirmaganlar</h3>
                     <span>Jonli yangilanish</span>
                 </div>
                 <div class="enterprise-table-wrap">
@@ -165,33 +170,26 @@
                         <thead>
                         <tr>
                             <th>O'qituvchi</th>
-                            <th>Bo'lim</th>
-                            <th>Bajarilishi</th>
                             <th>Status</th>
-                            <th>Sana</th>
+                            <th>Bajarilishi</th>
+                            <th>Izoh</th>
                         </tr>
                         </thead>
                         <tbody>
-                        <tr>
-                            <td>Z. Javohirbek</td>
-                            <td>O'quv ishlari</td>
-                            <td><div class="enterprise-progress"><span style="width:85%"></span><b>85%</b></div></td>
-                            <td><em>A'LO</em></td>
-                            <td>Bugun, 14:20</td>
+                        <tr th:each="item : ${teacherProgress}">
+                            <td th:text="${item.teacher.fullName == null ? item.teacher.username : item.teacher.fullName}">O'qituvchi</td>
+                            <td><em th:text="${item.status}">Jarayonda</em></td>
+                            <td><div class="enterprise-progress"><span th:style="|width:${item.averageProgress}%|"></span><b th:text="|${item.averageProgress}%|">85%</b></div></td>
+                            <td>Faoliyat monitoringi</td>
                         </tr>
-                        <tr>
-                            <td>M. Shunqor</td>
-                            <td>Ilmiy tadqiqot</td>
-                            <td><div class="enterprise-progress amber"><span style="width:42%"></span><b>42%</b></div></td>
-                            <td><em class="muted">JARAYONDA</em></td>
-                            <td>Bugun, 14:20</td>
+                        <tr th:each="teacher : ${teachersWithoutPlans}">
+                            <td th:text="${teacher.fullName == null ? teacher.username : teacher.fullName}">O'qituvchi</td>
+                            <td><em class="muted">TOPSHIRMAGAN</em></td>
+                            <td><div class="enterprise-progress amber"><span style="width:0%"></span><b>0%</b></div></td>
+                            <td>Hali reja kiritilmagan</td>
                         </tr>
-                        <tr>
-                            <td>R. Fahriddin</td>
-                            <td>Ma'naviy ishlar</td>
-                            <td><div class="enterprise-progress blue"><span style="width:100%"></span><b>100%</b></div></td>
-                            <td><em class="done">BAJARILDI</em></td>
-                            <td>Bugun, 14:20</td>
+                        <tr th:if="${#lists.isEmpty(teacherProgress) and #lists.isEmpty(teachersWithoutPlans)}">
+                            <td colspan="4">Hozircha monitoring ma'lumotlari yo'q.</td>
                         </tr>
                         </tbody>
                     </table>

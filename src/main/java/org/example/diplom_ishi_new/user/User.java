@@ -8,6 +8,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "users")
@@ -32,9 +33,19 @@ public class User {
 
     private String department;
 
+    private String faculty;
+
     private String position;
 
     private String phoneNumber;
+
+    @Column(nullable = false)
+    private boolean active = true;
+
+    @Enumerated(EnumType.STRING)
+    private AccountStatus status = AccountStatus.ACTIVE;
+
+    private LocalDateTime lastLoginAt;
 
     @Enumerated(EnumType.STRING)
     private Role role;
@@ -105,6 +116,14 @@ public class User {
         return position;
     }
 
+    public String getFaculty() {
+        return faculty;
+    }
+
+    public void setFaculty(String faculty) {
+        this.faculty = faculty;
+    }
+
     public void setPosition(String position) {
         this.position = position;
     }
@@ -123,5 +142,42 @@ public class User {
 
     public void setRole(Role role) {
         this.role = role;
+    }
+
+    public boolean isActive() {
+        if (status != null) {
+            return status == AccountStatus.ACTIVE;
+        }
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+        this.status = active ? AccountStatus.ACTIVE : AccountStatus.BLOCKED;
+    }
+
+    public AccountStatus getStatus() {
+        return status == null ? (active ? AccountStatus.ACTIVE : AccountStatus.BLOCKED) : status;
+    }
+
+    public void setStatus(AccountStatus status) {
+        this.status = status;
+        this.active = status == AccountStatus.ACTIVE;
+    }
+
+    public boolean isPending() {
+        return getStatus() == AccountStatus.PENDING;
+    }
+
+    public boolean isBlocked() {
+        return getStatus() == AccountStatus.BLOCKED;
+    }
+
+    public LocalDateTime getLastLoginAt() {
+        return lastLoginAt;
+    }
+
+    public void setLastLoginAt(LocalDateTime lastLoginAt) {
+        this.lastLoginAt = lastLoginAt;
     }
 }

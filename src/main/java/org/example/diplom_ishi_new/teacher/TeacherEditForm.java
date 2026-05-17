@@ -12,6 +12,8 @@ public class TeacherEditForm {
     @NotBlank(message = "Kafedrani kiriting")
     private String department;
 
+    private String faculty;
+
     @NotBlank(message = "Lavozimni kiriting")
     private String position;
 
@@ -42,6 +44,14 @@ public class TeacherEditForm {
 
     public String getPosition() {
         return position;
+    }
+
+    public String getFaculty() {
+        return faculty;
+    }
+
+    public void setFaculty(String faculty) {
+        this.faculty = faculty;
     }
 
     public void setPosition(String position) {

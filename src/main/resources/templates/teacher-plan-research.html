@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ilmiy-Tadqiqot Ishlari</title>
     <link rel="stylesheet" th:href="@{/css/auth.css}">
+    <script defer th:src="@{/js/theme-toggle.js}"></script>
 </head>
 <body>
 <main class="teacher-flow-shell">
@@ -29,16 +30,16 @@
                 <input id="ishHajmi" type="hidden" th:field="*{ishHajmi}">
                 <input id="rejadanTashqariIshlar" type="hidden" th:field="*{rejadanTashqariIshlar}">
                 <input id="ratingBall" type="hidden" th:field="*{ratingBall}">
-                <p class="field-error" th:if="${#fields.hasErrors('muddat')}" th:errors="*{muddat}">Muddat majburiy</p>
 
                 <div class="teacher-flow-table-head">
                     <span>03</span>
                     <h2>Ilmiy-tadqiqot ishlari hisoboti</h2>
                 </div>
+                <p class="field-error teacher-inline-error" th:if="${#fields.hasErrors('muddat')}" th:errors="*{muddat}">Muddat majburiy</p>
 
                 <div class="teacher-custom-template teacher-custom-template-compact" th:if="${template != null && template.renderable}" th:utext="${template.contentHtml}"></div>
                 <div class="teacher-flow-table-wrap" th:if="${template == null || !template.renderable}">
-                    <table class="teacher-flow-data-table">
+                    <table class="teacher-flow-data-table teacher-flow-research-table">
                         <thead>
                         <tr>
                             <th>No</th>
@@ -56,8 +57,7 @@
                             <td contenteditable="true" data-field="bajariladiganIshlar"></td>
                             <td class="teacher-date-range-cell" data-field="muddat">
                                 <div class="teacher-date-range" data-field="muddat">
-                                    <input type="date" data-date-part="start" required>
-                                    <input type="date" data-date-part="end" required>
+                                    <input type="date" data-date-part="deadline" required>
                                 </div>
                             </td>
                             <td contenteditable="true" data-field="ijroBelgisi"></td>
@@ -123,21 +123,15 @@
                 return null;
             }
             const values = cells.map((cell) => cell.querySelector('.teacher-date-range')
-                ? combineDateRange(
-                    cell.querySelector('[data-date-part="start"]')?.value || '',
-                    cell.querySelector('[data-date-part="end"]')?.value || ''
-                )
+                ? combineDateRange(cell.querySelector('[data-date-part="deadline"]')?.value || '')
                 : cell.textContent.trim());
             const offset = values.length > fields.length ? 1 : 0;
             return Object.fromEntries(fields.map((field, index) => [field, values[offset + index] || '']));
         }).filter(Boolean);
     }
 
-    function combineDateRange(start, end) {
-        if (!start || !end) {
-            return '';
-        }
-        return `${start} - ${end}`;
+    function combineDateRange(deadline) {
+        return deadline || '';
     }
 
     function readFieldValue(row, field) {
@@ -149,9 +143,8 @@
         if (!range) {
             return target.textContent.trim();
         }
-        const start = range.querySelector('[data-date-part="start"]')?.value || '';
-        const end = range.querySelector('[data-date-part="end"]')?.value || '';
-        return combineDateRange(start, end);
+        const deadline = range.querySelector('[data-date-part="deadline"]')?.value || '';
+        return combineDateRange(deadline);
     }
 
     function enhanceCustomTemplateDateRanges() {
@@ -171,12 +164,13 @@
                 if (!cell || cell.querySelector('.teacher-date-range')) {
                     return;
                 }
-                const parts = (cell.textContent || '').split('-').map((item) => item.trim());
+                const rawValue = (cell.textContent || '').trim();
+                const parts = rawValue.split(/\s+-\s+/).map((item) => item.trim());
+                const deadline = parts.length >= 2 ? parts[parts.length - 1] : rawValue;
                 cell.contentEditable = 'false';
                 cell.innerHTML = `
                     <div class="teacher-date-range" data-field="muddat">
-                        <input type="date" data-date-part="start" value="${parts[0] || ''}" required>
-                        <input type="date" data-date-part="end" value="${parts[1] || ''}" required>
+                        <input type="date" data-date-part="deadline" value="${deadline || ''}" min="${todayIso()}" required>
                     </div>
                 `;
                 cell.dataset.edited = 'true';
@@ -197,8 +191,7 @@
                 <td contenteditable="true" data-field="bajariladiganIshlar"></td>
                 <td class="teacher-date-range-cell" data-field="muddat">
                     <div class="teacher-date-range" data-field="muddat">
-                        <input type="date" data-date-part="start" required>
-                        <input type="date" data-date-part="end" required>
+                        <input type="date" data-date-part="deadline" min="${todayIso()}" required>
                     </div>
                 </td>
                 <td contenteditable="true" data-field="ijroBelgisi"></td>
@@ -227,6 +220,14 @@
         }
     });
     function resizePlanTextareas() {}
+
+    function todayIso() {
+        return new Date().toISOString().split('T')[0];
+    }
+
+    document.querySelectorAll('[data-date-part="deadline"]').forEach((input) => {
+        input.min = todayIso();
+    });
 </script>
 </body>
 </html>

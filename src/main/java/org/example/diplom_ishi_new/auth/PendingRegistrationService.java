@@ -9,8 +9,8 @@ import org.example.diplom_ishi_new.user.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,81 +42,27 @@ public class PendingRegistrationService {
 
     @Transactional
     public PendingRegistration createOrRefresh(RegistrationForm form) {
-        String username = form.getUsername().trim();
-        String email = form.getEmail().trim().toLowerCase();
-
-        PendingRegistration pending = pendingRegistrationRepository.findByEmail(email)
-                .orElseGet(PendingRegistration::new);
-
-        pending.setUsername(username);
-        pending.setEmail(email);
-        pending.setEncodedPassword(passwordEncoder.encode(form.getPassword().trim()));
-        pending.setVerificationCode(generateCode());
-        pending.setCreatedAt(LocalDateTime.now());
-        pending.setExpiresAt(LocalDateTime.now().plus(OTP_DURATION));
-        PendingRegistration saved = pendingRegistrationRepository.save(pending);
-        try {
-            sendVerificationEmail(saved);
-            return saved;
-        } catch (IllegalStateException exception) {
-            pendingRegistrationRepository.delete(saved);
-            throw exception;
-        }
+        throw new IllegalStateException("Email orqali tasdiqlash o'chirilgan");
     }
 
     @Transactional
     public User verifyAndCreateUser(Long pendingId, String code) {
-        PendingRegistration pending = pendingRegistrationRepository.findById(pendingId)
-                .orElseThrow(() -> new IllegalArgumentException("Tasdiqlash kodi topilmadi"));
-
-        if (pending.getExpiresAt() == null || LocalDateTime.now().isAfter(pending.getExpiresAt())) {
-            throw new IllegalStateException("Bu kodning muddati o'tgan");
-        }
-
-        if (code == null || !pending.getVerificationCode().equals(code.trim())) {
-            throw new IllegalArgumentException("Xato kod kiritildi");
-        }
-
-        if (userRepository.existsByUsername(pending.getUsername())) {
-            throw new IllegalStateException("Bu login band");
-        }
-
-        if (userRepository.existsByEmail(pending.getEmail())) {
-            throw new IllegalStateException("Bu email allaqachon ro'yxatdan o'tgan");
-        }
-
-        User user = new User(pending.getUsername(), pending.getEncodedPassword(), pending.getUsername(), Role.HEAD);
-        user.setEmail(pending.getEmail());
-        userRepository.save(user);
-        pendingRegistrationRepository.delete(pending);
-        return user;
+        throw new IllegalStateException("Email orqali tasdiqlash o'chirilgan");
     }
 
     @Transactional
     public PendingRegistration resendCode(Long pendingId) {
-        PendingRegistration pending = pendingRegistrationRepository.findById(pendingId)
-                .orElseThrow(() -> new IllegalArgumentException("Tasdiqlash oynasi topilmadi"));
-        pending.setVerificationCode(generateCode());
-        pending.setCreatedAt(LocalDateTime.now());
-        pending.setExpiresAt(LocalDateTime.now().plus(OTP_DURATION));
-        PendingRegistration saved = pendingRegistrationRepository.save(pending);
-        try {
-            sendVerificationEmail(saved);
-            return saved;
-        } catch (IllegalStateException exception) {
-            pendingRegistrationRepository.delete(saved);
-            throw exception;
-        }
+        throw new IllegalStateException("Email orqali tasdiqlash o'chirilgan");
     }
 
     public boolean emailExistsAnywhere(String email) {
         String normalized = email == null ? "" : email.trim().toLowerCase();
-        return userRepository.existsByEmail(normalized) || pendingRegistrationRepository.existsByEmail(normalized);
+        return userRepository.existsByEmail(normalized);
     }
 
     public boolean usernameExistsAnywhere(String username) {
         String normalized = username == null ? "" : username.trim();
-        return userRepository.existsByUsername(normalized) || pendingRegistrationRepository.existsByUsername(normalized);
+        return userRepository.existsByUsername(normalized);
     }
 
     public PendingRegistration getPendingRegistration(Long pendingId) {
@@ -146,26 +92,49 @@ public class PendingRegistrationService {
 
     private void sendVerificationEmail(PendingRegistration pending) {
         try {
-            SimpleMailMessage message = new SimpleMailMessage();
-            if (mailFrom != null && !mailFrom.isBlank()) {
-                message.setFrom(mailFrom);
+            if (pending.getEmail() == null || pending.getEmail().isBlank()) {
+                throw new IllegalStateException("Email manzili topilmadi");
             }
-            message.setTo(pending.getEmail());
-            message.setSubject("E-Kafedra tasdiqlash kodi");
-            message.setText("Sizning tasdiqlash kodingiz: " + pending.getVerificationCode()
-                    + "\n\nKod 2 daqiqa davomida amal qiladi.");
+
+            var message = mailSender.createMimeMessage();
+            var helper = new MimeMessageHelper(message, false, "UTF-8");
+            if (mailFrom != null && !mailFrom.isBlank()) {
+                helper.setFrom(mailFrom.trim());
+                helper.setReplyTo(mailFrom.trim());
+            }
+            helper.setTo(pending.getEmail().trim());
+            helper.setSubject("E-Kafedra tasdiqlash kodi");
+            helper.setText("""
+                    Assalomu alaykum.
+
+                    E-Kafedra tizimida ro'yxatdan o'tishni yakunlash uchun tasdiqlash kodi yuborildi.
+
+                    Tasdiqlash kodi: %s
+
+                    Kod 2 daqiqa davomida amal qiladi.
+                    """.formatted(pending.getVerificationCode()), false);
             mailSender.send(message);
-        } catch (RuntimeException exception) {
+        } catch (Exception exception) {
             log.error("Registration verification email yuborilmadi: {}", exception.getMessage(), exception);
             throw new IllegalStateException("Emailga kod yuborib bo'lmadi: " + readableMessage(exception));
         }
     }
 
-    private String readableMessage(RuntimeException exception) {
+    private String readableMessage(Exception exception) {
         String message = exception.getMessage();
         if (message == null || message.isBlank()) {
             return "mail serverga ulanishda noma'lum xatolik yuz berdi";
         }
         return message;
+    }
+
+    private void deleteDuplicatePending(PendingRegistration candidate, PendingRegistration keep) {
+        if (candidate == null || candidate.getId() == null) {
+            return;
+        }
+        if (keep.getId() != null && keep.getId().equals(candidate.getId())) {
+            return;
+        }
+        pendingRegistrationRepository.delete(candidate);
     }
 }

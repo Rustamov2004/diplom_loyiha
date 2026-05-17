@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="uz" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Foydalanuvchini tahrirlash</title>
+    <link rel="stylesheet" th:href="@{/css/auth.css}">
+    <script defer th:src="@{/js/theme-toggle.js}"></script>
+</head>
+<body>
+<main class="teachers-page-shell">
+    <section class="teachers-page">
+        <div class="teachers-toolbar">
+            <a class="teachers-back-link" th:href="@{/admin/users(type=${selectedType})}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 5 8.5 12l7 7-1.5 1.5L5.5 12 14 3.5 15.5 5z"/></svg>
+                <span>Foydalanuvchilar ro'yxatiga qaytish</span>
+            </a>
+        </div>
+        <div class="teachers-title-row">
+            <div>
+                <p class="eyebrow">Administrator paneli</p>
+                <h1>Foydalanuvchini tahrirlash</h1>
+            </div>
+        </div>
+        <div th:if="${adminError}" class="message error" th:text="${adminError}"></div>
+        <section class="teacher-form-panel teacher-form-card is-open">
+            <h2 th:text="${editUser.fullName}">Foydalanuvchi</h2>
+            <form class="grid-form" th:action="@{/admin/users/{id}/edit(id=${editUser.id})}" th:object="${adminEditUserForm}" method="post" autocomplete="off">
+                <input type="hidden" name="type" th:value="${selectedType}">
+                <input type="text" name="fakeUsername" autocomplete="username" style="display:none;">
+                <input type="password" name="fakePassword" autocomplete="new-password" style="display:none;">
+                <div class="field-block wide">
+                    <input type="text" th:field="*{fullName}" placeholder="F.I.Sh" autocomplete="off">
+                    <p class="field-error" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></p>
+                </div>
+                <div class="field-block">
+                    <input type="text" th:field="*{username}" placeholder="Login kiriting" autocomplete="off" spellcheck="false">
+                    <p class="field-error" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></p>
+                </div>
+                <div class="field-block">
+                    <div class="login-input-wrap">
+                        <input type="password" th:field="*{password}" id="adminEditPassword" placeholder="Parol kiriting" autocomplete="new-password">
+                        <button type="button" class="login-password-toggle" data-toggle-password="adminEditPassword" aria-label="Parolni ko'rsatish" title="Parolni ko'rsatish">
+                            <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5c5 0 9 4.5 10 7-1 2.5-5 7-10 7S3 14.5 2 12c1-2.5 5-7 10-7zm0 2c-3.4 0-6.3 2.7-7.7 5 1.4 2.3 4.3 5 7.7 5s6.3-2.7 7.7-5C18.3 9.7 15.4 7 12 7zm0 2.5A2.5 2.5 0 1 1 9.5 12 2.5 2.5 0 0 1 12 9.5z"/></svg>
+                            <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="m3.3 2 18.7 18.7-1.3 1.3-3.1-3.1A10.5 10.5 0 0 1 12 21C7 21 3 16.5 2 14c.5-1.3 1.9-3.1 3.8-4.5L2 5.3 3.3 2zm7 7 1.5 1.5A2.5 2.5 0 0 1 15.5 14l1 1A4.5 4.5 0 0 0 10.3 9zM12 7c5 0 9 4.5 10 7-.3.8-1.1 1.9-2.2 3L17 14.2V14a5 5 0 0 0-5-5h-.2L9.7 6.9A10.7 10.7 0 0 1 12 7z"/></svg>
+                        </button>
+                    </div>
+                    <p class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></p>
+                </div>
+                <div class="field-block">
+                    <select th:field="*{faculty}">
+                        <option value="">Fakultetni tanlang</option>
+                        <option th:each="facultyItem : ${faculties}" th:value="${facultyItem.name}" th:text="${facultyItem.name}">DIF</option>
+                    </select>
+                </div>
+                <div class="field-block">
+                    <input type="text" th:field="*{department}" placeholder="Bo'lim yoki kafedra">
+                </div>
+                <div class="field-block">
+                    <input type="text" th:field="*{position}" placeholder="Lavozim">
+                </div>
+                <div class="field-block wide">
+                    <input type="text" th:field="*{phoneNumber}" id="adminEditPhoneNumber" inputmode="numeric" autocomplete="tel-national" placeholder="+99888-204-75-41">
+                    <p class="field-error" th:if="${#fields.hasErrors('phoneNumber')}" th:errors="*{phoneNumber}"></p>
+                </div>
+                <button type="submit">Saqlash</button>
+            </form>
+        </section>
+    </section>
+</main>
+<script>
+    document.querySelectorAll('[data-toggle-password]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const input = document.getElementById(button.dataset.togglePassword);
+            if (!input) return;
+            const isPassword = input.type === 'password';
+            input.type = isPassword ? 'text' : 'password';
+            button.classList.toggle('is-visible', isPassword);
+        });
+    });
+    const adminEditPhoneNumberInput = document.getElementById('adminEditPhoneNumber');
+    if (adminEditPhoneNumberInput) {
+        const prefix = '+998';
+        const formatPhoneValue = (rawValue) => {
+            const digits = rawValue.replace(/\D/g, '');
+            const localDigits = digits.startsWith('998') ? digits.slice(3, 12) : digits.slice(0, 9);
+            let formatted = prefix;
+            if (localDigits.length > 0) formatted += localDigits.slice(0, 2);
+            if (localDigits.length > 2) formatted += '-' + localDigits.slice(2, 5);
+            if (localDigits.length > 5) formatted += '-' + localDigits.slice(5, 7);
+            if (localDigits.length > 7) formatted += '-' + localDigits.slice(7, 9);
+            return formatted;
+        };
+        adminEditPhoneNumberInput.value = adminEditPhoneNumberInput.value ? formatPhoneValue(adminEditPhoneNumberInput.value) : prefix;
+        adminEditPhoneNumberInput.addEventListener('input', () => adminEditPhoneNumberInput.value = formatPhoneValue(adminEditPhoneNumberInput.value));
+    }
+    const adminEditPasswordInput = document.getElementById('adminEditPassword');
+    if (adminEditPasswordInput) {
+        adminEditPasswordInput.value = '';
+    }
+    const adminEditUsernameInput = document.querySelector('input[name="username"]');
+    if (adminEditUsernameInput) {
+        adminEditUsernameInput.value = '';
+    }
+</script>
+</body>
+</html>

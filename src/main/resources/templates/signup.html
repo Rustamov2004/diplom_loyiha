@@ -18,13 +18,6 @@
             <h1 id="signupTitle">Ro'yxatdan o'tish</h1>
         </div>
 
-        <div class="login-alert error" th:if="${verificationSendError}">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 2 1 21h22L12 2zm1 15h-2v-2h2v2zm0-4h-2V8h2v5z"/>
-            </svg>
-            <p th:text="${verificationSendError}">Emailga kod yuborib bo'lmadi.</p>
-        </div>
-
         <form th:action="@{/signup}" th:object="${registrationForm}" method="post" class="login-form signup-form">
             <div class="login-field">
                 <label for="username">Foydalanuvchi nomi</label>
@@ -38,14 +31,17 @@
             </div>
 
             <div class="login-field">
-                <label for="email">Email</label>
-                <div class="login-input-wrap">
+                <label for="faculty">Fakultet</label>
+                <div class="login-input-wrap login-select-wrap">
                     <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M3 5h18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm0 2v.5l9 5.6 9-5.6V7H3zm18 10V9.8l-8.5 5.3a1 1 0 0 1-1 0L3 9.8V17h18z"/>
+                        <path d="M4 21V7l8-4 8 4v14h-6v-6h-4v6H4z"/>
                     </svg>
-                    <input id="email" type="email" th:field="*{email}" th:classappend="${#fields.hasErrors('email')} ? ' input-error'" placeholder="Email manzilingizni kiriting" autocomplete="email" required>
+                    <select id="faculty" th:field="*{faculty}" th:classappend="${#fields.hasErrors('faculty')} ? ' input-error'">
+                        <option value="">Fakultetni tanlang</option>
+                        <option th:each="facultyItem : ${faculties}" th:value="${facultyItem.name}" th:text="${facultyItem.name}">DIF</option>
+                    </select>
                 </div>
-                <p class="signup-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></p>
+                <p class="signup-error" th:if="${#fields.hasErrors('faculty')}" th:errors="*{faculty}"></p>
             </div>
 
             <div class="login-field">
@@ -106,60 +102,6 @@
             </a>
         </p>
     </section>
-
-    <div class="signup-verification-backdrop" th:classappend="${showVerificationDialog} ? ' is-open' : ''" id="signupVerificationBackdrop">
-        <section class="signup-verification-modal" aria-labelledby="verificationTitle" aria-modal="true" role="dialog">
-            <div class="signup-verification-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24">
-                    <path d="M3 5h18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm0 2v.5l9 5.6 9-5.6V7H3zm18 10V9.8l-8.5 5.3a1 1 0 0 1-1 0L3 9.8V17h18z"/>
-                </svg>
-            </div>
-            <h2 id="verificationTitle">Emailni tasdiqlash</h2>
-            <p class="signup-verification-email">
-                Kod
-                <strong th:text="${verificationEmail != null ? verificationEmail : 'emailingizga'}">foydalanuvchi@email.com</strong>
-                manziliga yuborildi
-            </p>
-
-            <div class="login-alert success" th:if="${verificationInfo}">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 13.8-3.6-3.6 1.4-1.4 2.2 2.2 4.8-4.8 1.4 1.4-6.2 6.2z"/>
-                </svg>
-                <p th:text="${verificationInfo}">Kod yuborildi</p>
-            </div>
-
-            <p class="signup-verification-timer" th:if="${verificationExpiresAt != null}">
-                Kodning amal qilish vaqti:
-                <strong data-verification-timer th:attr="data-expires-at=${verificationExpiresAt}">02:00</strong>
-            </p>
-
-            <p class="signup-verification-error" th:if="${verificationError}" th:text="${verificationError}">Xato kod kiritildi</p>
-            <p class="signup-verification-error" th:if="${verificationExpiredError}" th:text="${verificationExpiredError}">Bu kodning muddati o'tgan</p>
-
-            <form th:action="@{/signup/verify}" th:object="${verificationCodeForm}" method="post" class="signup-verification-form" id="signupVerificationForm">
-                <input type="hidden" th:field="*{pendingRegistrationId}">
-                <input type="hidden" th:field="*{code}" id="verificationCodeHidden">
-
-                <div class="signup-verification-code" id="verificationCodeGroup">
-                    <input type="text" inputmode="numeric" maxlength="1" class="signup-verification-digit" autocomplete="one-time-code">
-                    <input type="text" inputmode="numeric" maxlength="1" class="signup-verification-digit">
-                    <input type="text" inputmode="numeric" maxlength="1" class="signup-verification-digit">
-                    <input type="text" inputmode="numeric" maxlength="1" class="signup-verification-digit">
-                    <input type="text" inputmode="numeric" maxlength="1" class="signup-verification-digit">
-                    <input type="text" inputmode="numeric" maxlength="1" class="signup-verification-digit">
-                </div>
-
-                <p class="signup-error" th:if="${#fields.hasErrors('code')}" th:errors="*{code}"></p>
-
-                <button type="submit" class="signup-verification-submit">Tasdiqlash</button>
-            </form>
-
-            <form th:action="@{/signup/resend}" method="post" class="signup-verification-resend-form">
-                <input type="hidden" name="pendingRegistrationId" th:value="${verificationPendingId}">
-                <button type="submit" class="signup-verification-resend">Kodni qayta yuborish</button>
-            </form>
-        </section>
-    </div>
 </main>
 
 <script>
@@ -183,92 +125,6 @@
             });
         });
 
-        const backdrop = document.getElementById('signupVerificationBackdrop');
-        if (!backdrop) {
-            return;
-        }
-
-        const hiddenCodeInput = document.getElementById('verificationCodeHidden');
-        const digits = Array.from(backdrop.querySelectorAll('.signup-verification-digit'));
-        const syncCode = () => {
-            if (!hiddenCodeInput) {
-                return;
-            }
-            hiddenCodeInput.value = digits.map((input) => input.value).join('');
-        };
-
-        const applyStoredCode = () => {
-            if (!hiddenCodeInput || !hiddenCodeInput.value) {
-                return;
-            }
-            hiddenCodeInput.value.split('').slice(0, digits.length).forEach((char, index) => {
-                digits[index].value = char;
-            });
-        };
-
-        digits.forEach((input, index) => {
-            input.addEventListener('input', (event) => {
-                input.value = event.target.value.replace(/\D/g, '').slice(0, 1);
-                syncCode();
-                if (input.value && index < digits.length - 1) {
-                    digits[index + 1].focus();
-                }
-            });
-
-            input.addEventListener('keydown', (event) => {
-                if (event.key === 'Backspace' && !input.value && index > 0) {
-                    digits[index - 1].focus();
-                }
-            });
-
-            input.addEventListener('paste', (event) => {
-                event.preventDefault();
-                const value = (event.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, digits.length);
-                value.split('').forEach((char, charIndex) => {
-                    digits[charIndex].value = char;
-                });
-                syncCode();
-                const focusIndex = Math.min(value.length, digits.length - 1);
-                digits[focusIndex].focus();
-            });
-        });
-
-        applyStoredCode();
-
-        if (backdrop.classList.contains('is-open') && digits.length > 0) {
-            const firstEmpty = digits.find((input) => !input.value) || digits[0];
-            firstEmpty.focus();
-        }
-
-        const verificationForm = document.getElementById('signupVerificationForm');
-        if (verificationForm) {
-            verificationForm.addEventListener('submit', syncCode);
-        }
-
-        const timer = backdrop.querySelector('[data-verification-timer]');
-        if (timer) {
-            const expiresAt = timer.dataset.expiresAt;
-            const updateTimer = () => {
-                const target = new Date(expiresAt);
-                const diff = target.getTime() - Date.now();
-                if (Number.isNaN(target.getTime()) || diff <= 0) {
-                    timer.textContent = '00:00';
-                    return false;
-                }
-                const totalSeconds = Math.floor(diff / 1000);
-                const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
-                const seconds = String(totalSeconds % 60).padStart(2, '0');
-                timer.textContent = `${minutes}:${seconds}`;
-                return true;
-            };
-
-            updateTimer();
-            const intervalId = window.setInterval(() => {
-                if (!updateTimer()) {
-                    window.clearInterval(intervalId);
-                }
-            }, 1000);
-        }
     })();
 </script>
 </body>

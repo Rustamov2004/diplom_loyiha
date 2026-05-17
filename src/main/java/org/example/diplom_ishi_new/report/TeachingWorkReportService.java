@@ -9,6 +9,7 @@ import java.nio.file.Paths;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -57,7 +58,7 @@ public class TeachingWorkReportService {
         report.setSemester(form.getSemester());
         report.setAcademicYear(clean(form.getAcademicYear()));
         report.setWorkName(defaultText(form.getWorkName()));
-        report.setFaculty(defaultText(form.getFaculty(), "-"));
+        report.setFaculty(defaultText(teacher.getFaculty(), defaultText(form.getFaculty(), "-")));
         report.setGroupName(defaultText(form.getGroupName(), "-"));
         report.setStudentCount(form.getStudentCount() == null ? 1 : form.getStudentCount());
         report.setMaruza(form.getMaruza());
@@ -234,7 +235,7 @@ public class TeachingWorkReportService {
         report.setSection("Ilmiy-uslubiy ishlar");
         report.setSemester(Semester.KUZGI);
         report.setWorkName("Ilmiy-uslubiy ishlar");
-        report.setFaculty("-");
+        report.setFaculty(defaultText(teacher.getFaculty(), "-"));
         report.setGroupName("-");
         report.setStudentCount(1);
         report.setMethodicalBajariladiganIshlar(clean(form.getBajariladiganIshlar()));
@@ -255,7 +256,7 @@ public class TeachingWorkReportService {
         report.setSection("Ilmiy-tadqiqot ishlari");
         report.setSemester(Semester.KUZGI);
         report.setWorkName("Ilmiy-tadqiqot ishlari");
-        report.setFaculty("-");
+        report.setFaculty(defaultText(teacher.getFaculty(), "-"));
         report.setGroupName("-");
         report.setStudentCount(1);
         report.setResearchBajariladiganIshlar(clean(form.getBajariladiganIshlar()));
@@ -277,7 +278,7 @@ public class TeachingWorkReportService {
         report.setSection("Ustoz-shogird ishlari");
         report.setSemester(Semester.KUZGI);
         report.setWorkName("Ustoz-shogird ishlari");
-        report.setFaculty("-");
+        report.setFaculty(defaultText(teacher.getFaculty(), "-"));
         report.setGroupName("-");
         report.setStudentCount(1);
         report.setMentorshipBajariladiganIshlar(clean(form.getBajariladiganIshlar()));
@@ -753,6 +754,36 @@ public class TeachingWorkReportService {
                 .collect(Collectors.toList());
     }
 
+    public List<TeachingWorkReport> getMonitoringReports(String query, String status, String section, String semester) {
+        return getMonitoringReports().stream()
+                .filter(report -> matchesQuery(report, query))
+                .filter(report -> matchesStatus(report, status))
+                .filter(report -> matchesSection(report, section))
+                .filter(report -> matchesSemester(report, semester))
+                .collect(Collectors.toList());
+    }
+
+    public long countLateReports() {
+        return repository.findAllByOrderByCreatedAtDesc().stream()
+                .filter(this::isApproved)
+                .filter(report -> !isReportSubmitted(report))
+                .filter(this::isReportDeadlineExpired)
+                .count();
+    }
+
+    public long countNeedResubmission() {
+        return repository.findAllByOrderByCreatedAtDesc().stream()
+                .filter(report -> containsRad(report.getHeadResponse()) || containsRad(report.getReportResponse()))
+                .count();
+    }
+
+    public long countSubmittedFilesPendingReview() {
+        return repository.findAllByOrderByCreatedAtDesc().stream()
+                .filter(this::isReportSubmitted)
+                .filter(report -> !isReportReviewed(report))
+                .count();
+    }
+
     public List<TeachingWorkReport> getReviewedReports() {
         return repository.findByStatusInOrderByCreatedAtDesc(Arrays.asList(
                 ReportStatus.TASDIQLANDI,
@@ -907,6 +938,15 @@ public class TeachingWorkReportService {
         return deadline != null && LocalDate.now().isAfter(deadline);
     }
 
+    public boolean isReportDeadlineNear(TeachingWorkReport report) {
+        LocalDate deadline = getReportDeadline(report);
+        if (deadline == null) {
+            return false;
+        }
+        LocalDate today = LocalDate.now();
+        return !today.isAfter(deadline) && !deadline.isAfter(today.plusDays(7));
+    }
+
     private LocalDate extractDeadlineEndDate(String value) {
         if (value == null || value.isBlank()) {
             return null;
@@ -958,6 +998,66 @@ public class TeachingWorkReportService {
         return summaries;
     }
 
+    public List<TeacherProgressSnapshot> getTeacherProgressSnapshots(List<User> teachers) {
+        return teachers.stream()
+                .map(teacher -> new TeacherProgressSnapshot(
+                        teacher,
+                        getTeacherAverageProgress(teacher),
+                        summarizeTeacherStatus(teacher)))
+                .sorted((left, right) -> Integer.compare(right.getAverageProgress(), left.getAverageProgress()))
+                .collect(Collectors.toList());
+    }
+
+    public long countTeacherPendingReports(User teacher) {
+        return getTeacherReports(teacher).stream()
+                .filter(report -> report.getStatus() == ReportStatus.YUBORILGAN || (isApproved(report) && !isReportReviewed(report)))
+                .count();
+    }
+
+    public long countTeacherRejectedReports(User teacher) {
+        return getTeacherReports(teacher).stream()
+                .filter(report -> containsRad(report.getHeadResponse()) || containsRad(report.getReportResponse()))
+                .count();
+    }
+
+    public long countTeacherLateReports(User teacher) {
+        return getTeacherReports(teacher).stream()
+                .filter(report -> isApproved(report) && !isReportSubmitted(report) && isReportDeadlineExpired(report))
+                .count();
+    }
+
+    public long countTeacherComments(User teacher) {
+        return getTeacherReports(teacher).stream()
+                .filter(report -> (report.getHeadResponse() != null && !report.getHeadResponse().isBlank())
+                        || (report.getReportResponse() != null && !report.getReportResponse().isBlank()))
+                .count();
+    }
+
+    public List<TeacherDeadlineSnapshot> getTeacherUpcomingDeadlines(User teacher) {
+        return getTeacherReports(teacher).stream()
+                .filter(this::isApproved)
+                .filter(report -> !isReportSubmitted(report))
+                .filter(report -> getReportDeadline(report) != null)
+                .filter(report -> isReportDeadlineNear(report) || isReportDeadlineExpired(report))
+                .sorted((left, right) -> getReportDeadline(left).compareTo(getReportDeadline(right)))
+                .limit(5)
+                .map(report -> new TeacherDeadlineSnapshot(report, getReportDeadline(report)))
+                .collect(Collectors.toList());
+    }
+
+    public List<TeachingWorkReport> getTeacherRecentCommentedReports(User teacher) {
+        return getTeacherReports(teacher).stream()
+                .filter(report -> (report.getHeadResponse() != null && !report.getHeadResponse().isBlank())
+                        || (report.getReportResponse() != null && !report.getReportResponse().isBlank()))
+                .sorted((left, right) -> {
+                    LocalDateTime rightTime = right.getLastActionAt() == null ? right.getCreatedAt() : right.getLastActionAt();
+                    LocalDateTime leftTime = left.getLastActionAt() == null ? left.getCreatedAt() : left.getLastActionAt();
+                    return rightTime.compareTo(leftTime);
+                })
+                .limit(6)
+                .collect(Collectors.toList());
+    }
+
     private SectionProgressSummary buildSectionProgress(String section, TeachingWorkReport report) {
         String sectionKey = switch (section) {
             case "O'quv ishlari" -> "teaching";
@@ -987,24 +1087,30 @@ public class TeachingWorkReportService {
             default -> "teaching";
         };
         int total = reports.size();
-        int submittedCount = (int) reports.stream()
-                .filter(report -> report.getStatus() == ReportStatus.YUBORILGAN)
+        int reviewingCount = (int) reports.stream()
+                .filter(report -> report.getStatus() == ReportStatus.YUBORILGAN
+                        || (isApproved(report) && isReportSubmitted(report) && !isReportReviewed(report)))
                 .count();
-        int approvedCount = (int) reports.stream()
+        int approvedPlanCount = (int) reports.stream()
                 .filter(this::isApproved)
                 .count();
+        int approvedReportCount = (int) reports.stream()
+                .filter(report -> isReportReviewed(report) && containsTasdiq(report.getReportResponse()))
+                .count();
         int rejectedCount = (int) reports.stream()
-                .filter(report -> containsRad(report.getHeadResponse()))
+                .filter(report -> containsRad(report.getHeadResponse()) || containsRad(report.getReportResponse()))
                 .count();
         return new SectionMonitoringChartSummary(
                 sectionKey,
                 section,
                 total,
-                submittedCount,
-                approvedCount,
+                reviewingCount,
+                approvedPlanCount,
+                approvedReportCount,
                 rejectedCount,
-                percentOf(submittedCount, total),
-                percentOf(approvedCount, total),
+                percentOf(reviewingCount, total),
+                percentOf(approvedPlanCount, total),
+                percentOf(approvedReportCount, total),
                 percentOf(rejectedCount, total)
         );
     }
@@ -1048,18 +1154,18 @@ public class TeachingWorkReportService {
             return "Boshlanmagan";
         }
         if (isReportReviewed(report)) {
-            return containsTasdiq(report.getReportResponse()) ? "Bajarildi" : "Qayta yuborish kerak";
+            return containsTasdiq(report.getReportResponse()) ? "Tasdiqlangan hisobot" : "Qayta yuborish kerak";
         }
         if (isReportSubmitted(report)) {
-            return "Hisobot yuborilgan";
+            return "Ko'rib chiqilmoqda";
         }
         if (isApproved(report)) {
-            return "Tasdiqlangan";
+            return "Tasdiqlangan reja";
         }
         if (containsRad(report.getHeadResponse())) {
             return "Rad etilgan";
         }
-        return "Yuborilgan";
+        return "Ko'rib chiqilmoqda";
     }
 
     private String progressNote(TeachingWorkReport report) {
@@ -1134,6 +1240,65 @@ public class TeachingWorkReportService {
         return value != null && value.toLowerCase().contains("rad");
     }
 
+    private boolean matchesQuery(TeachingWorkReport report, String query) {
+        if (query == null || query.isBlank()) {
+            return true;
+        }
+        String normalized = query.trim().toLowerCase();
+        String teacherName = report.getTeacher() == null
+                ? ""
+                : (report.getTeacher().getFullName() == null ? report.getTeacher().getUsername() : report.getTeacher().getFullName());
+        return teacherName.toLowerCase().contains(normalized)
+                || (report.getWorkName() != null && report.getWorkName().toLowerCase().contains(normalized));
+    }
+
+    private boolean matchesStatus(TeachingWorkReport report, String status) {
+        if (status == null || status.isBlank() || "ALL".equalsIgnoreCase(status)) {
+            return true;
+        }
+        return switch (status.trim().toUpperCase()) {
+            case "PLAN_PENDING" -> report.getStatus() == ReportStatus.YUBORILGAN;
+            case "REPORT_PENDING" -> isApproved(report) && isReportSubmitted(report) && !isReportReviewed(report);
+            case "LATE" -> isApproved(report) && !isReportSubmitted(report) && isReportDeadlineExpired(report);
+            case "RESUBMIT" -> containsRad(report.getHeadResponse()) || containsRad(report.getReportResponse());
+            default -> true;
+        };
+    }
+
+    private boolean matchesSection(TeachingWorkReport report, String section) {
+        if (section == null || section.isBlank() || "ALL".equalsIgnoreCase(section)) {
+            return true;
+        }
+        return section.equalsIgnoreCase(report.getSection());
+    }
+
+    private boolean matchesSemester(TeachingWorkReport report, String semester) {
+        if (semester == null || semester.isBlank() || "ALL".equalsIgnoreCase(semester)) {
+            return true;
+        }
+        return report.getSemester() != null && semester.equalsIgnoreCase(report.getSemester().name());
+    }
+
+    private String summarizeTeacherStatus(User teacher) {
+        List<TeachingWorkReport> reports = getTeacherReports(teacher);
+        if (reports.isEmpty()) {
+            return "Reja topshirmagan";
+        }
+        boolean hasLate = reports.stream().anyMatch(report -> isApproved(report) && !isReportSubmitted(report) && isReportDeadlineExpired(report));
+        if (hasLate) {
+            return "Kechikkan";
+        }
+        boolean hasRejected = reports.stream().anyMatch(report -> containsRad(report.getHeadResponse()) || containsRad(report.getReportResponse()));
+        if (hasRejected) {
+            return "Qayta yuborish kerak";
+        }
+        boolean hasPending = reports.stream().anyMatch(report -> report.getStatus() == ReportStatus.YUBORILGAN || (isApproved(report) && !isReportReviewed(report)));
+        if (hasPending) {
+            return "Jarayonda";
+        }
+        return "Faol";
+    }
+
     public static class SectionProgressSummary {
         private final String sectionKey;
         private final String sectionTitle;
@@ -1160,42 +1325,82 @@ public class TeachingWorkReportService {
         private final String sectionKey;
         private final String sectionTitle;
         private final int total;
-        private final int submittedCount;
-        private final int approvedCount;
+        private final int reviewingCount;
+        private final int approvedPlanCount;
+        private final int approvedReportCount;
         private final int rejectedCount;
-        private final int submittedPercent;
-        private final int approvedPercent;
+        private final int reviewingPercent;
+        private final int approvedPlanPercent;
+        private final int approvedReportPercent;
         private final int rejectedPercent;
 
         public SectionMonitoringChartSummary(String sectionKey,
                                              String sectionTitle,
                                              int total,
-                                             int submittedCount,
-                                             int approvedCount,
+                                             int reviewingCount,
+                                             int approvedPlanCount,
+                                             int approvedReportCount,
                                              int rejectedCount,
-                                             int submittedPercent,
-                                             int approvedPercent,
+                                             int reviewingPercent,
+                                             int approvedPlanPercent,
+                                             int approvedReportPercent,
                                              int rejectedPercent) {
             this.sectionKey = sectionKey;
             this.sectionTitle = sectionTitle;
             this.total = total;
-            this.submittedCount = submittedCount;
-            this.approvedCount = approvedCount;
+            this.reviewingCount = reviewingCount;
+            this.approvedPlanCount = approvedPlanCount;
+            this.approvedReportCount = approvedReportCount;
             this.rejectedCount = rejectedCount;
-            this.submittedPercent = submittedPercent;
-            this.approvedPercent = approvedPercent;
+            this.reviewingPercent = reviewingPercent;
+            this.approvedPlanPercent = approvedPlanPercent;
+            this.approvedReportPercent = approvedReportPercent;
             this.rejectedPercent = rejectedPercent;
         }
 
         public String getSectionKey() { return sectionKey; }
         public String getSectionTitle() { return sectionTitle; }
         public int getTotal() { return total; }
-        public int getSubmittedCount() { return submittedCount; }
-        public int getApprovedCount() { return approvedCount; }
+        public int getReviewingCount() { return reviewingCount; }
+        public int getApprovedPlanCount() { return approvedPlanCount; }
+        public int getApprovedReportCount() { return approvedReportCount; }
         public int getRejectedCount() { return rejectedCount; }
-        public int getSubmittedPercent() { return submittedPercent; }
-        public int getApprovedPercent() { return approvedPercent; }
+        public int getReviewingPercent() { return reviewingPercent; }
+        public int getApprovedPlanPercent() { return approvedPlanPercent; }
+        public int getApprovedReportPercent() { return approvedReportPercent; }
         public int getRejectedPercent() { return rejectedPercent; }
+    }
+
+    public static class TeacherProgressSnapshot {
+        private final User teacher;
+        private final int averageProgress;
+        private final String status;
+
+        public TeacherProgressSnapshot(User teacher, int averageProgress, String status) {
+            this.teacher = teacher;
+            this.averageProgress = averageProgress;
+            this.status = status;
+        }
+
+        public User getTeacher() { return teacher; }
+        public int getAverageProgress() { return averageProgress; }
+        public String getStatus() { return status; }
+    }
+
+    public static class TeacherDeadlineSnapshot {
+        private final TeachingWorkReport report;
+        private final LocalDate deadline;
+
+        public TeacherDeadlineSnapshot(TeachingWorkReport report, LocalDate deadline) {
+            this.report = report;
+            this.deadline = deadline;
+        }
+
+        public TeachingWorkReport getReport() { return report; }
+        public LocalDate getDeadline() { return deadline; }
+        public boolean isExpired() { return deadline != null && LocalDate.now().isAfter(deadline); }
+        public long getDaysLeft() { return deadline == null ? 0 : ChronoUnit.DAYS.between(LocalDate.now(), deadline); }
+        public String getStatusLabel() { return isExpired() ? "Kechikdi" : "Yaqinlashdi"; }
     }
 
     private void deleteStoredFiles(TeachingWorkReport report) {

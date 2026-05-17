@@ -19,6 +19,7 @@ public class MailConfig {
             @Value("${spring.mail.properties.mail.smtp.auth:true}") boolean auth,
             @Value("${spring.mail.properties.mail.smtp.starttls.enable:true}") boolean startTlsEnable,
             @Value("${spring.mail.properties.mail.smtp.starttls.required:true}") boolean startTlsRequired,
+            @Value("${spring.mail.properties.mail.smtp.ssl.enable:false}") boolean sslEnable,
             @Value("${spring.mail.properties.mail.smtp.ssl.trust:smtp.gmail.com}") String sslTrust,
             @Value("${spring.mail.properties.mail.smtp.connectiontimeout:5000}") int connectionTimeout,
             @Value("${spring.mail.properties.mail.smtp.timeout:5000}") int timeout,
@@ -28,13 +29,16 @@ public class MailConfig {
         mailSender.setPort(port);
         mailSender.setUsername(username == null ? "" : username.trim());
         mailSender.setPassword(normalizeAppPassword(password));
+        mailSender.setDefaultEncoding("UTF-8");
 
         Properties props = mailSender.getJavaMailProperties();
         props.put("mail.transport.protocol", "smtp");
         props.put("mail.smtp.auth", String.valueOf(auth));
         props.put("mail.smtp.starttls.enable", String.valueOf(startTlsEnable));
         props.put("mail.smtp.starttls.required", String.valueOf(startTlsRequired));
+        props.put("mail.smtp.ssl.enable", String.valueOf(sslEnable));
         props.put("mail.smtp.ssl.trust", sslTrust);
+        props.put("mail.smtp.ssl.protocols", "TLSv1.2");
         props.put("mail.smtp.connectiontimeout", String.valueOf(connectionTimeout));
         props.put("mail.smtp.timeout", String.valueOf(timeout));
         props.put("mail.smtp.writetimeout", String.valueOf(writeTimeout));

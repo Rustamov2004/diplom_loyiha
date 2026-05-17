@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Monitoring Tahlili</title>
     <link rel="stylesheet" th:href="@{/css/auth.css}">
+    <script defer th:src="@{/js/theme-toggle.js}"></script>
 </head>
 <body>
 <main class="teacher-flow-shell">
@@ -25,7 +26,7 @@
                 <div class="teacher-monitoring-block-head">
                     <div>
                         <h2>Bo'limlar bo'yicha diagramma</h2>
-                        <p>Har bir bo'limda nechta reja yuborilgan, tasdiqlangan va rad qilinganligi foizlarda ko'rsatiladi</p>
+                        <p>Har bir bo'limda rejaning va hisobotning joriy holati alohida ko'rsatiladi</p>
                     </div>
                 </div>
 
@@ -37,21 +38,27 @@
                         </div>
 
                         <div class="teacher-monitoring-chart-bar">
-                            <span class="submitted" th:style="'width:' + ${chart.submittedPercent} + '%'"></span>
-                            <span class="approved" th:style="'width:' + ${chart.approvedPercent} + '%'"></span>
+                            <span class="submitted" th:style="'width:' + ${chart.reviewingPercent} + '%'"></span>
+                            <span class="approved" th:style="'width:' + ${chart.approvedPlanPercent} + '%'"></span>
+                            <span class="approved-report" th:style="'width:' + ${chart.approvedReportPercent} + '%'"></span>
                             <span class="rejected" th:style="'width:' + ${chart.rejectedPercent} + '%'"></span>
                         </div>
 
                         <div class="teacher-monitoring-chart-legend">
                             <div class="teacher-monitoring-legend-item">
                                 <i class="submitted"></i>
-                                <b>Yuborilgan</b>
-                                <span th:text="${chart.submittedCount} + ' ta / ' + ${chart.submittedPercent} + '%'">0 ta / 0%</span>
+                                <b>Ko'rib chiqilmoqda</b>
+                                <span th:text="${chart.reviewingCount} + ' ta / ' + ${chart.reviewingPercent} + '%'">0 ta / 0%</span>
                             </div>
                             <div class="teacher-monitoring-legend-item">
                                 <i class="approved"></i>
-                                <b>Tasdiqlangan</b>
-                                <span th:text="${chart.approvedCount} + ' ta / ' + ${chart.approvedPercent} + '%'">0 ta / 0%</span>
+                                <b>Tasdiqlangan reja</b>
+                                <span th:text="${chart.approvedPlanCount} + ' ta / ' + ${chart.approvedPlanPercent} + '%'">0 ta / 0%</span>
+                            </div>
+                            <div class="teacher-monitoring-legend-item">
+                                <i class="approved-report"></i>
+                                <b>Tasdiqlangan hisobot</b>
+                                <span th:text="${chart.approvedReportCount} + ' ta / ' + ${chart.approvedReportPercent} + '%'">0 ta / 0%</span>
                             </div>
                             <div class="teacher-monitoring-legend-item">
                                 <i class="rejected"></i>
@@ -83,6 +90,47 @@
                         <em th:text="${item.status}">Yuborilgan</em>
                         <p th:text="${item.note}">Mudir ko'rib chiqishi kutilmoqda</p>
                     </a>
+                </div>
+            </div>
+
+            <div class="teacher-monitoring-block">
+                <div class="teacher-monitoring-block-head">
+                    <div>
+                        <h2>Deadline va izohlar</h2>
+                        <p>Yaqin muddatlar hamda mudirning eng oxirgi izohlari</p>
+                    </div>
+                </div>
+
+                <div class="teachers-table-wrap">
+                    <table class="teachers-modern-table">
+                        <thead>
+                        <tr>
+                            <th>Ish</th>
+                            <th>Bo'lim</th>
+                            <th>Muddat / Izoh</th>
+                            <th>Status</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="deadlineItem : ${upcomingDeadlines}">
+                            <td th:text="${deadlineItem.report.workName}">Ish</td>
+                            <td th:text="${deadlineItem.report.section}">Bo'lim</td>
+                            <td th:text="${deadlineItem.expired ? #temporals.format(deadlineItem.deadline, 'dd.MM.yyyy') + ' - muddati o''tgan' : #temporals.format(deadlineItem.deadline, 'dd.MM.yyyy') + ' - ' + deadlineItem.daysLeft + ' kun qoldi'}">00.00.0000</td>
+                            <td>
+                                <em th:classappend="${deadlineItem.expired} ? ' danger' : ''" th:text="${deadlineItem.statusLabel}">Yaqinlashdi</em>
+                            </td>
+                        </tr>
+                        <tr th:each="report : ${recentCommentedReports}">
+                            <td th:text="${report.workName}">Ish</td>
+                            <td th:text="${report.section}">Bo'lim</td>
+                            <td th:text="${report.reportResponse != null && !#strings.isEmpty(report.reportResponse) ? report.reportResponse : report.headResponse}">Izoh</td>
+                            <td>Izoh</td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(upcomingDeadlines) and #lists.isEmpty(recentCommentedReports)}">
+                            <td colspan="4">Hozircha deadline yoki izohlar mavjud emas.</td>
+                        </tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </section>

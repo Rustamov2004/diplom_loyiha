@@ -5,6 +5,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
+import org.example.diplom_ishi_new.admin.AdminSettingsForm;
+import org.example.diplom_ishi_new.admin.AuditLogService;
+import org.example.diplom_ishi_new.admin.AdminEditUserForm;
+import org.example.diplom_ishi_new.admin.AdminUserForm;
+import org.example.diplom_ishi_new.admin.SystemSettingService;
+import org.example.diplom_ishi_new.faculty.FacultyForm;
+import org.example.diplom_ishi_new.faculty.FacultyService;
 import org.example.diplom_ishi_new.report.HeadResponseForm;
 import org.example.diplom_ishi_new.report.MethodicalWorkReportForm;
 import org.example.diplom_ishi_new.report.MentorshipWorkReportForm;
@@ -35,6 +42,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -51,19 +59,28 @@ public class AuthController {
     private final TeachingWorkReportService teachingWorkReportService;
     private final TeachingSubjectService teachingSubjectService;
     private final PlanTemplateService planTemplateService;
+    private final AuditLogService auditLogService;
+    private final SystemSettingService systemSettingService;
+    private final FacultyService facultyService;
 
     public AuthController(UserService userService,
                           PendingRegistrationService pendingRegistrationService,
                           PendingPasswordChangeService pendingPasswordChangeService,
                           TeachingWorkReportService teachingWorkReportService,
                           TeachingSubjectService teachingSubjectService,
-                          PlanTemplateService planTemplateService) {
+                          PlanTemplateService planTemplateService,
+                          AuditLogService auditLogService,
+                          SystemSettingService systemSettingService,
+                          FacultyService facultyService) {
         this.userService = userService;
         this.pendingRegistrationService = pendingRegistrationService;
         this.pendingPasswordChangeService = pendingPasswordChangeService;
         this.teachingWorkReportService = teachingWorkReportService;
         this.teachingSubjectService = teachingSubjectService;
         this.planTemplateService = planTemplateService;
+        this.auditLogService = auditLogService;
+        this.systemSettingService = systemSettingService;
+        this.facultyService = facultyService;
     }
 
     @GetMapping("/login")
@@ -79,8 +96,11 @@ public class AuthController {
         if (isRealAuthenticated(authentication)) {
             return "redirect:/";
         }
+        if (!systemSettingService.isSelfRegistrationEnabled()) {
+            return "redirect:/login?signupDisabled";
+        }
         model.addAttribute("registrationForm", new RegistrationForm());
-        model.addAttribute("verificationCodeForm", new VerificationCodeForm());
+        model.addAttribute("faculties", facultyService.getAll());
         return "signup";
     }
 
@@ -90,17 +110,52 @@ public class AuthController {
         model.addAttribute("username", user.getUsername());
         model.addAttribute("fullName", user.getFullName() == null ? user.getUsername() : user.getFullName());
 
+        if (user.getRole() == Role.ADMIN) {
+            return "redirect:/admin/users";
+        }
+
         if (user.getRole() == Role.TEACHER) {
             addTeacherCommonAttributes(model, user);
             model.addAttribute("notifications", teachingWorkReportService.getTeacherUploadNotifications(user));
+            model.addAttribute("pendingTeacherCount", teachingWorkReportService.countTeacherPendingReports(user));
+            model.addAttribute("rejectedTeacherCount", teachingWorkReportService.countTeacherRejectedReports(user));
+            model.addAttribute("lateTeacherCount", teachingWorkReportService.countTeacherLateReports(user));
+            model.addAttribute("commentTeacherCount", teachingWorkReportService.countTeacherComments(user));
+            model.addAttribute("upcomingDeadlines", teachingWorkReportService.getTeacherUpcomingDeadlines(user));
+            model.addAttribute("recentCommentedReports", teachingWorkReportService.getTeacherRecentCommentedReports(user));
             return "teacher-home";
         }
 
-        List<TeachingWorkReport> notifications = teachingWorkReportService.getHeadNotifications();
+        List<TeachingWorkReport> notifications = teachingWorkReportService.getHeadNotifications().stream()
+                .filter(report -> userService.sameFaculty(report.getTeacher() == null ? null : report.getTeacher().getFaculty(), user.getFaculty()))
+                .toList();
+        List<User> teachers = userService.getTeachersByFaculty(user.getFaculty());
         model.addAttribute("notifications", notifications);
-        model.addAttribute("teacherCount", userService.getTeachers().size());
-        model.addAttribute("monitoringCount", teachingWorkReportService.getMonitoringReports().size());
+        model.addAttribute("teacherCount", teachers.size());
+        model.addAttribute("monitoringCount", teachingWorkReportService.getMonitoringReports().stream()
+                .filter(report -> userService.sameFaculty(report.getTeacher() == null ? null : report.getTeacher().getFaculty(), user.getFaculty()))
+                .count());
         model.addAttribute("pendingCount", notifications.size());
+        model.addAttribute("lateCount", teachingWorkReportService.getMonitoringReports().stream()
+                .filter(report -> userService.sameFaculty(report.getTeacher() == null ? null : report.getTeacher().getFaculty(), user.getFaculty()))
+                .filter(report -> teachingWorkReportService.isApproved(report))
+                .filter(report -> !teachingWorkReportService.isReportSubmitted(report))
+                .filter(teachingWorkReportService::isReportDeadlineExpired)
+                .count());
+        model.addAttribute("needResubmissionCount", teachingWorkReportService.getMonitoringReports().stream()
+                .filter(report -> userService.sameFaculty(report.getTeacher() == null ? null : report.getTeacher().getFaculty(), user.getFaculty()))
+                .filter(report -> containsRad(report.getHeadResponse()) || containsRad(report.getReportResponse()))
+                .count());
+        model.addAttribute("submittedPendingReviewCount", teachingWorkReportService.getMonitoringReports().stream()
+                .filter(report -> userService.sameFaculty(report.getTeacher() == null ? null : report.getTeacher().getFaculty(), user.getFaculty()))
+                .filter(teachingWorkReportService::isReportSubmitted)
+                .filter(report -> !teachingWorkReportService.isReportReviewed(report))
+                .count());
+        model.addAttribute("teacherProgress", teachingWorkReportService.getTeacherProgressSnapshots(teachers).stream().limit(5).toList());
+        model.addAttribute("teachersWithoutPlans", teachers.stream()
+                .filter(teacher -> teachingWorkReportService.getTeacherAverageProgress(teacher) == 0)
+                .limit(5)
+                .toList());
         return "home";
     }
 
@@ -113,15 +168,248 @@ public class AuthController {
         model.addAttribute("fullName", user.getFullName() == null ? user.getUsername() : user.getFullName());
         model.addAttribute("teacherForm", new TeacherForm());
         model.addAttribute("verificationCodeForm", new VerificationCodeForm());
-        model.addAttribute("teachers", userService.getTeachers(query));
+        model.addAttribute("teachers", userService.getTeachers(query, user.getFaculty()));
         model.addAttribute("query", query == null ? "" : query);
         return "teachers";
+    }
+
+    @GetMapping("/admin/users")
+    public String adminUsers(Authentication authentication,
+                             @RequestParam(defaultValue = "HEAD") String type,
+                             Model model) {
+        User admin = userService.findByUsername(authentication.getName());
+        if (!model.containsAttribute("adminUserForm")) {
+            model.addAttribute("adminUserForm", new AdminUserForm());
+        }
+        if (!model.containsAttribute("facultyForm")) {
+            model.addAttribute("facultyForm", new FacultyForm());
+        }
+        Role selectedRole = "TEACHER".equalsIgnoreCase(type) ? Role.TEACHER : Role.HEAD;
+        populateAdminUsersModel(model, admin, selectedRole);
+        return "admin-users";
+    }
+
+    @PostMapping("/admin/users")
+    public String createUserByAdmin(@Valid @ModelAttribute("adminUserForm") AdminUserForm form,
+                                    BindingResult bindingResult,
+                                    Authentication authentication,
+                                    Model model) {
+        User admin = userService.findByUsername(authentication.getName());
+        Role selectedRole = parseAdminType(form.getRole());
+        populateAdminUsersModel(model, admin, selectedRole);
+
+        try {
+            form.parseRole();
+        } catch (IllegalArgumentException exception) {
+            bindingResult.rejectValue("role", "role.invalid", "Rol noto'g'ri tanlangan");
+        }
+
+        if (bindingResult.hasErrors()) {
+            return "admin-users";
+        }
+
+        try {
+            userService.createUserByAdmin(form);
+            auditLogService.log(authentication.getName(), "FOYDALANUVCHI_YARATILDI",
+                    form.getUsername().trim() + " (" + form.parseRole().name() + ")");
+            return "redirect:/admin/users?created";
+        } catch (IllegalArgumentException exception) {
+            bindingResult.rejectValue("username", "username.exists", exception.getMessage());
+            return "admin-users";
+        }
+    }
+
+    @PostMapping("/admin/faculties")
+    public String createFaculty(@Valid @ModelAttribute("facultyForm") FacultyForm form,
+                                BindingResult bindingResult,
+                                Authentication authentication,
+                                Model model) {
+        User admin = userService.findByUsername(authentication.getName());
+        populateAdminUsersModel(model, admin, Role.HEAD);
+        model.addAttribute("adminUserForm", new AdminUserForm());
+
+        if (bindingResult.hasErrors()) {
+            return "admin-users";
+        }
+
+        try {
+            facultyService.create(form.getName());
+            auditLogService.log(authentication.getName(), "FAKULTET_YARATILDI", form.getName().trim());
+            return "redirect:/admin/users?facultyCreated";
+        } catch (IllegalArgumentException exception) {
+            model.addAttribute("adminError", exception.getMessage());
+            return "admin-users";
+        }
+    }
+
+    @PostMapping("/admin/faculties/{id}/edit")
+    public String updateFaculty(@PathVariable Long id,
+                                @RequestParam String name,
+                                Authentication authentication,
+                                RedirectAttributes redirectAttributes) {
+        try {
+            facultyService.update(id, name);
+            auditLogService.log(authentication.getName(), "FAKULTET_YANGILANDI", name.trim());
+            return "redirect:/admin/users?facultyUpdated";
+        } catch (IllegalArgumentException exception) {
+            redirectAttributes.addFlashAttribute("adminError", exception.getMessage());
+            return "redirect:/admin/users";
+        }
+    }
+
+    @PostMapping("/admin/users/{id}/role")
+    public String updateUserRoleByAdmin(@PathVariable Long id,
+                                        @RequestParam String role,
+                                        @RequestParam(defaultValue = "HEAD") String type,
+                                        Authentication authentication,
+                                        RedirectAttributes redirectAttributes) {
+        try {
+            userService.updateUserRoleByAdmin(id, Role.valueOf(role.trim().toUpperCase()), authentication.getName());
+            return "redirect:/admin/users?type=" + normalizeAdminType(type) + "&roleUpdated";
+        } catch (IllegalArgumentException exception) {
+            redirectAttributes.addFlashAttribute("adminError", exception.getMessage());
+            return "redirect:/admin/users?type=" + normalizeAdminType(type);
+        }
+    }
+
+    @PostMapping("/admin/users/{id}/delete")
+    public String deleteUserByAdmin(@PathVariable Long id,
+                                    @RequestParam(defaultValue = "HEAD") String type,
+                                    Authentication authentication,
+                                    RedirectAttributes redirectAttributes) {
+        try {
+            User targetUser = userService.findUserById(id);
+            userService.deleteUserByAdmin(id, authentication.getName());
+            auditLogService.log(authentication.getName(), "FOYDALANUVCHI_OCHIRILDI",
+                    targetUser.getFullName() == null || targetUser.getFullName().isBlank()
+                            ? targetUser.getUsername()
+                            : targetUser.getFullName() + " (" + targetUser.getUsername() + ")");
+            return "redirect:/admin/users?type=" + normalizeAdminType(type) + "&deleted";
+        } catch (IllegalArgumentException exception) {
+            redirectAttributes.addFlashAttribute("adminError", exception.getMessage());
+            return "redirect:/admin/users?type=" + normalizeAdminType(type);
+        }
+    }
+
+    @GetMapping("/admin/users/{id}/edit")
+    public String adminEditUser(@PathVariable Long id,
+                                @RequestParam(defaultValue = "HEAD") String type,
+                                Authentication authentication,
+                                RedirectAttributes redirectAttributes,
+                                Model model) {
+        User admin = userService.findByUsername(authentication.getName());
+        User targetUser;
+        try {
+            targetUser = userService.findUserById(id);
+            model.addAttribute("adminEditUserForm", userService.buildAdminEditUserForm(targetUser));
+        } catch (IllegalArgumentException exception) {
+            redirectAttributes.addFlashAttribute("adminError", exception.getMessage());
+            return "redirect:/admin/users?type=" + normalizeAdminType(type);
+        }
+        model.addAttribute("username", admin.getUsername());
+        model.addAttribute("fullName", admin.getFullName() == null ? admin.getUsername() : admin.getFullName());
+        model.addAttribute("editUser", targetUser);
+        model.addAttribute("selectedType", normalizeAdminType(type));
+        model.addAttribute("faculties", facultyService.getAll());
+        return "admin-user-edit";
+    }
+
+    @PostMapping("/admin/users/{id}/edit")
+    public String adminUpdateUser(@PathVariable Long id,
+                                  @Valid @ModelAttribute("adminEditUserForm") AdminEditUserForm form,
+                                  BindingResult bindingResult,
+                                  @RequestParam(defaultValue = "HEAD") String type,
+                                  Authentication authentication,
+                                  RedirectAttributes redirectAttributes,
+                                  Model model) {
+        User admin = userService.findByUsername(authentication.getName());
+        User targetUser;
+        try {
+            targetUser = userService.findUserById(id);
+        } catch (IllegalArgumentException exception) {
+            redirectAttributes.addFlashAttribute("adminError", exception.getMessage());
+            return "redirect:/admin/users?type=" + normalizeAdminType(type);
+        }
+        model.addAttribute("username", admin.getUsername());
+        model.addAttribute("fullName", admin.getFullName() == null ? admin.getUsername() : admin.getFullName());
+        model.addAttribute("editUser", targetUser);
+        model.addAttribute("selectedType", normalizeAdminType(type));
+        model.addAttribute("faculties", facultyService.getAll());
+
+        if (bindingResult.hasErrors()) {
+            return "admin-user-edit";
+        }
+
+        try {
+            userService.updateUserByAdmin(id, form, authentication.getName());
+            auditLogService.log(authentication.getName(), "FOYDALANUVCHI_TAHRIRLANDI",
+                    form.getUsername().trim() + " yangilandi");
+            return "redirect:/admin/users?type=" + normalizeAdminType(type) + "&updated";
+        } catch (IllegalArgumentException exception) {
+            model.addAttribute("adminError", exception.getMessage());
+            return "admin-user-edit";
+        }
+    }
+
+    @PostMapping("/admin/users/{id}/toggle-active")
+    public String toggleUserActiveByAdmin(@PathVariable Long id,
+                                          @RequestParam(defaultValue = "HEAD") String type,
+                                          Authentication authentication,
+                                          RedirectAttributes redirectAttributes) {
+        try {
+            User targetUser = userService.findUserById(id);
+            userService.toggleUserActiveByAdmin(id, authentication.getName());
+            auditLogService.log(authentication.getName(), "HOLAT_OZGARDI",
+                    (targetUser.getFullName() == null || targetUser.getFullName().isBlank()
+                            ? targetUser.getUsername()
+                            : targetUser.getFullName() + " (" + targetUser.getUsername() + ")")
+                            + " holati yangilandi");
+            return "redirect:/admin/users?type=" + normalizeAdminType(type) + "&statusUpdated";
+        } catch (IllegalArgumentException exception) {
+            redirectAttributes.addFlashAttribute("adminError", exception.getMessage());
+            return "redirect:/admin/users?type=" + normalizeAdminType(type);
+        }
+    }
+
+    @PostMapping("/admin/users/{id}/reset-password")
+    public String resetUserPasswordByAdmin(@PathVariable Long id,
+                                           @RequestParam(defaultValue = "HEAD") String type,
+                                           Authentication authentication,
+                                           RedirectAttributes redirectAttributes) {
+        try {
+            User targetUser = userService.findUserById(id);
+            String newPassword = userService.resetUserPasswordByAdmin(id, authentication.getName());
+            auditLogService.log(authentication.getName(), "PAROL_RESET",
+                    (targetUser.getFullName() == null || targetUser.getFullName().isBlank()
+                            ? targetUser.getUsername()
+                            : targetUser.getFullName() + " (" + targetUser.getUsername() + ")")
+                            + " uchun parol reset qilindi");
+            redirectAttributes.addFlashAttribute("adminError", "Yangi parol: " + newPassword);
+            return "redirect:/admin/users?type=" + normalizeAdminType(type);
+        } catch (IllegalArgumentException exception) {
+            redirectAttributes.addFlashAttribute("adminError", exception.getMessage());
+            return "redirect:/admin/users?type=" + normalizeAdminType(type);
+        }
+    }
+
+    @PostMapping("/admin/settings")
+    public String updateAdminSettings(@ModelAttribute AdminSettingsForm settingsForm,
+                                      Authentication authentication) {
+        systemSettingService.saveSettings(settingsForm);
+        auditLogService.log(authentication.getName(), "SOZLAMALAR_YANGILANDI", "Admin tizim sozlamalarini yangiladi");
+        return "redirect:/admin/users?settingsUpdated";
+    }
+
+    @PostMapping("/admin/audit/clear")
+    public String clearAuditLogs(Authentication authentication) {
+        auditLogService.clearAll();
+        return "redirect:/admin/users?auditCleared";
     }
 
     @GetMapping("/teachers/{id}/edit")
     public String editTeacher(@PathVariable Long id, Authentication authentication, Model model) {
         User head = userService.findByUsername(authentication.getName());
-        User teacher = userService.findTeacherById(id);
+        User teacher = userService.findTeacherByIdAndFaculty(id, head.getFaculty());
         model.addAttribute("username", head.getUsername());
         model.addAttribute("fullName", head.getFullName() == null ? head.getUsername() : head.getFullName());
         model.addAttribute("editTeacher", teacher);
@@ -136,7 +424,7 @@ public class AuthController {
                                       Authentication authentication,
                                       Model model) {
         User head = userService.findByUsername(authentication.getName());
-        User teacher = userService.findTeacherById(id);
+        User teacher = userService.findTeacherByIdAndFaculty(id, head.getFaculty());
         model.addAttribute("username", head.getUsername());
         model.addAttribute("fullName", head.getFullName() == null ? head.getUsername() : head.getFullName());
         model.addAttribute("editTeacher", teacher);
@@ -162,7 +450,9 @@ public class AuthController {
     }
 
     @PostMapping("/teachers/{id}/delete")
-    public String deleteTeacherByHead(@PathVariable Long id) {
+    public String deleteTeacherByHead(@PathVariable Long id, Authentication authentication) {
+        User head = userService.findByUsername(authentication.getName());
+        userService.findTeacherByIdAndFaculty(id, head.getFaculty());
         userService.deleteTeacherByHead(id);
         return "redirect:/teachers?deleted";
     }
@@ -171,15 +461,19 @@ public class AuthController {
     public String plans(Authentication authentication,
                         @RequestParam(required = false) String q,
                         Model model) {
+        User head = userService.findByUsername(authentication.getName());
         model.addAttribute("username", authentication.getName());
-        model.addAttribute("teachers", userService.getTeachers(q));
+        List<User> teachers = userService.getTeachers(q, head.getFaculty());
+        model.addAttribute("teachers", teachers);
+        model.addAttribute("teacherProgress", teachingWorkReportService.getTeacherProgressSnapshots(teachers));
         model.addAttribute("q", q == null ? "" : q);
         return "plans";
     }
 
     @GetMapping("/plans/teachers/{id}")
     public String teacherPlansArchive(@PathVariable Long id, Authentication authentication, Model model) {
-        User teacher = userService.findTeacherById(id);
+        User head = userService.findByUsername(authentication.getName());
+        User teacher = userService.findTeacherByIdAndFaculty(id, head.getFaculty());
         model.addAttribute("username", authentication.getName());
         model.addAttribute("teacher", teacher);
         return "plans-teacher";
@@ -190,7 +484,8 @@ public class AuthController {
                                              @PathVariable String sectionKey,
                                              Authentication authentication,
                                              Model model) {
-        User teacher = userService.findTeacherById(id);
+        User head = userService.findByUsername(authentication.getName());
+        User teacher = userService.findTeacherByIdAndFaculty(id, head.getFaculty());
         String sectionName = sectionName(sectionKey);
         if (sectionName == null) {
             return "redirect:/plans/teachers/" + id;
@@ -340,10 +635,37 @@ public class AuthController {
     }
 
     @GetMapping("/monitoring")
-    public String monitoring(Authentication authentication, Model model) {
+    public String monitoring(Authentication authentication,
+                             @RequestParam(required = false) String q,
+                             @RequestParam(defaultValue = "ALL") String status,
+                             @RequestParam(defaultValue = "ALL") String section,
+                             @RequestParam(defaultValue = "ALL") String semester,
+                             Model model) {
+        User head = userService.findByUsername(authentication.getName());
         model.addAttribute("username", authentication.getName());
-        model.addAttribute("reports", teachingWorkReportService.getMonitoringReports());
+        model.addAttribute("reports", teachingWorkReportService.getMonitoringReports(q, status, section, semester).stream()
+                .filter(report -> userService.sameFaculty(report.getTeacher() == null ? null : report.getTeacher().getFaculty(), head.getFaculty()))
+                .toList());
         model.addAttribute("responseForm", new HeadResponseForm());
+        model.addAttribute("q", q == null ? "" : q);
+        model.addAttribute("selectedStatus", status);
+        model.addAttribute("selectedSection", section);
+        model.addAttribute("selectedSemester", semester);
+        model.addAttribute("lateCount", teachingWorkReportService.getMonitoringReports().stream()
+                .filter(report -> userService.sameFaculty(report.getTeacher() == null ? null : report.getTeacher().getFaculty(), head.getFaculty()))
+                .filter(report -> teachingWorkReportService.isApproved(report))
+                .filter(report -> !teachingWorkReportService.isReportSubmitted(report))
+                .filter(teachingWorkReportService::isReportDeadlineExpired)
+                .count());
+        model.addAttribute("needResubmissionCount", teachingWorkReportService.getMonitoringReports().stream()
+                .filter(report -> userService.sameFaculty(report.getTeacher() == null ? null : report.getTeacher().getFaculty(), head.getFaculty()))
+                .filter(report -> containsRad(report.getHeadResponse()) || containsRad(report.getReportResponse()))
+                .count());
+        model.addAttribute("submittedPendingReviewCount", teachingWorkReportService.getMonitoringReports().stream()
+                .filter(report -> userService.sameFaculty(report.getTeacher() == null ? null : report.getTeacher().getFaculty(), head.getFaculty()))
+                .filter(teachingWorkReportService::isReportSubmitted)
+                .filter(report -> !teachingWorkReportService.isReportReviewed(report))
+                .count());
         return "monitoring";
     }
 
@@ -352,6 +674,12 @@ public class AuthController {
         User user = userService.findByUsername(authentication.getName());
         addTeacherCommonAttributes(model, user);
         model.addAttribute("notifications", teachingWorkReportService.getTeacherUploadNotifications(user));
+        model.addAttribute("pendingTeacherCount", teachingWorkReportService.countTeacherPendingReports(user));
+        model.addAttribute("rejectedTeacherCount", teachingWorkReportService.countTeacherRejectedReports(user));
+        model.addAttribute("lateTeacherCount", teachingWorkReportService.countTeacherLateReports(user));
+        model.addAttribute("commentTeacherCount", teachingWorkReportService.countTeacherComments(user));
+        model.addAttribute("upcomingDeadlines", teachingWorkReportService.getTeacherUpcomingDeadlines(user));
+        model.addAttribute("recentCommentedReports", teachingWorkReportService.getTeacherRecentCommentedReports(user));
         return "teacher-home";
     }
 
@@ -713,6 +1041,8 @@ public class AuthController {
         User user = userService.findByUsername(authentication.getName());
         addTeacherCommonAttributes(model, user);
         model.addAttribute("monitoringCharts", teachingWorkReportService.getTeacherMonitoringChartSummaries(user));
+        model.addAttribute("upcomingDeadlines", teachingWorkReportService.getTeacherUpcomingDeadlines(user));
+        model.addAttribute("recentCommentedReports", teachingWorkReportService.getTeacherRecentCommentedReports(user));
         return "teacher-monitoring";
     }
 
@@ -734,6 +1064,8 @@ public class AuthController {
     public String teacherMyReports(Authentication authentication, Model model) {
         User user = userService.findByUsername(authentication.getName());
         addTeacherCommonAttributes(model, user);
+        model.addAttribute("sectionProgress", teachingWorkReportService.getTeacherSectionProgress(user));
+        model.addAttribute("recentCommentedReports", teachingWorkReportService.getTeacherRecentCommentedReports(user));
         return "teacher-my-reports";
     }
 
@@ -1057,7 +1389,8 @@ public class AuthController {
         User currentUser = userService.findByUsername(authentication.getName());
         TeachingWorkReport report = teachingWorkReportService.ensureReportFile(id);
 
-        boolean allowed = currentUser.getRole() == Role.HEAD
+        boolean allowed = (currentUser.getRole() == Role.HEAD
+                && userService.sameFaculty(currentUser.getFaculty(), report.getTeacher() == null ? null : report.getTeacher().getFaculty()))
                 || report.getTeacher().getUsername().equals(currentUser.getUsername());
 
         if (!allowed) {
@@ -1081,7 +1414,8 @@ public class AuthController {
         User currentUser = userService.findByUsername(authentication.getName());
         TeachingWorkReport report = teachingWorkReportService.findById(id);
 
-        boolean allowed = currentUser.getRole() == Role.HEAD
+        boolean allowed = (currentUser.getRole() == Role.HEAD
+                && userService.sameFaculty(currentUser.getFaculty(), report.getTeacher() == null ? null : report.getTeacher().getFaculty()))
                 || report.getTeacher().getUsername().equals(currentUser.getUsername());
 
         if (!allowed) {
@@ -1119,7 +1453,8 @@ public class AuthController {
         User currentUser = userService.findByUsername(authentication.getName());
         TeachingWorkReport report = teachingWorkReportService.findById(id);
 
-        boolean allowed = currentUser.getRole() == Role.HEAD
+        boolean allowed = (currentUser.getRole() == Role.HEAD
+                && userService.sameFaculty(currentUser.getFaculty(), report.getTeacher() == null ? null : report.getTeacher().getFaculty()))
                 || report.getTeacher().getUsername().equals(currentUser.getUsername());
 
         if (!allowed) {
@@ -1152,36 +1487,22 @@ public class AuthController {
 
         if (form.getUsername() != null
                 && !form.getUsername().isBlank()
-                && pendingRegistrationService.usernameExistsAnywhere(form.getUsername())) {
+                && userService.usernameExists(form.getUsername())) {
             bindingResult.rejectValue("username", "username.exists", "Bu login band");
         }
 
-        if (form.getEmail() != null
-                && !form.getEmail().isBlank()
-                && pendingRegistrationService.emailExistsAnywhere(form.getEmail())) {
-            bindingResult.rejectValue("email", "email.exists", "Bu email allaqachon ishlatilgan");
-        }
-
         if (bindingResult.hasErrors()) {
-            model.addAttribute("verificationCodeForm", new VerificationCodeForm());
+            model.addAttribute("faculties", facultyService.getAll());
             return "signup";
         }
 
         try {
             userService.validateStrongPassword(form.getPassword());
-            PendingRegistration pendingRegistration = pendingRegistrationService.createOrRefresh(form);
-            VerificationCodeForm verificationCodeForm = new VerificationCodeForm();
-            verificationCodeForm.setPendingRegistrationId(pendingRegistration.getId());
-            prepareVerificationDialog(model, verificationCodeForm, pendingRegistration);
-            model.addAttribute("verificationInfo", "Tasdiqlash kodi emailingizga yuborildi.");
-            return "signup";
+            userService.register(form);
+            return "redirect:/login?pendingApproval";
         } catch (IllegalArgumentException exception) {
             bindingResult.rejectValue("password", "password.weak", exception.getMessage());
-            model.addAttribute("verificationCodeForm", new VerificationCodeForm());
-            return "signup";
-        } catch (IllegalStateException exception) {
-            model.addAttribute("verificationCodeForm", new VerificationCodeForm());
-            model.addAttribute("verificationSendError", exception.getMessage());
+            model.addAttribute("faculties", facultyService.getAll());
             return "signup";
         }
     }
@@ -1247,7 +1568,8 @@ public class AuthController {
         User user = userService.findByUsername(authentication.getName());
         model.addAttribute("username", user.getUsername());
         model.addAttribute("fullName", user.getFullName() == null ? user.getUsername() : user.getFullName());
-        model.addAttribute("teachers", userService.getTeachers());
+        form.setFaculty(user.getFaculty());
+        model.addAttribute("teachers", userService.getTeachers(null, user.getFaculty()));
 
         if (bindingResult.hasErrors()) {
             model.addAttribute("showTeacherForm", true);
@@ -1257,7 +1579,7 @@ public class AuthController {
         CreatedTeacherCredentials credentials = userService.createTeacher(form);
         model.addAttribute("createdCredentials", credentials);
         model.addAttribute("teacherForm", new TeacherForm());
-        model.addAttribute("teachers", userService.getTeachers());
+        model.addAttribute("teachers", userService.getTeachers(null, user.getFaculty()));
         return "teachers";
     }
 
@@ -1269,6 +1591,37 @@ public class AuthController {
         model.addAttribute("phoneNumber", user.getPhoneNumber());
         model.addAttribute("sectionProgress", teachingWorkReportService.getTeacherSectionProgress(user));
         model.addAttribute("averageProgress", teachingWorkReportService.getTeacherAverageProgress(user));
+    }
+
+    private void populateAdminUsersModel(Model model, User admin, Role selectedRole) {
+        model.addAttribute("username", admin.getUsername());
+        model.addAttribute("fullName", admin.getFullName() == null ? admin.getUsername() : admin.getFullName());
+        model.addAttribute("roles", userService.getManageableRoles());
+        model.addAttribute("selectedType", selectedRole.name());
+        model.addAttribute("headUsers", userService.getUsersByRoles(List.of(Role.HEAD)));
+        model.addAttribute("teacherUsers", userService.getUsersByRoles(List.of(Role.TEACHER)));
+        model.addAttribute("users", userService.getUsersByRoles(List.of(selectedRole)));
+        model.addAttribute("faculties", facultyService.getAll());
+        model.addAttribute("adminCount", userService.countByRole(Role.ADMIN));
+        model.addAttribute("headCount", userService.countByRole(Role.HEAD));
+        model.addAttribute("teacherCount", userService.countByRole(Role.TEACHER));
+        model.addAttribute("activeCount", userService.countActiveUsers());
+        model.addAttribute("pendingCount", userService.countPendingUsers());
+        model.addAttribute("blockedCount", userService.countBlockedUsers());
+        model.addAttribute("settingsForm", systemSettingService.getSettingsForm());
+        model.addAttribute("auditLogs", auditLogService.getLatestLogs());
+    }
+
+    private boolean containsRad(String value) {
+        return value != null && value.toLowerCase().contains("rad");
+    }
+
+    private Role parseAdminType(String type) {
+        return "TEACHER".equalsIgnoreCase(type) ? Role.TEACHER : Role.HEAD;
+    }
+
+    private String normalizeAdminType(String type) {
+        return parseAdminType(type).name();
     }
 
     private void addHeadCommonAttributes(Model model, User user) {
@@ -1292,7 +1645,6 @@ public class AuthController {
     private RegistrationForm registrationFormFromPending(PendingRegistration pendingRegistration) {
         RegistrationForm form = new RegistrationForm();
         form.setUsername(pendingRegistration.getUsername());
-        form.setEmail(pendingRegistration.getEmail());
         return form;
     }
 
@@ -1381,6 +1733,10 @@ public class AuthController {
         for (String row : rows) {
             if (row == null || row.isBlank()) {
                 return false;
+            }
+            // New plan forms store a single deadline date; older data may still be a range.
+            if (!row.contains(" - ")) {
+                continue;
             }
             String[] parts = row.split("\\s+-\\s+");
             if (parts.length != 2 || parts[0].isBlank() || parts[1].isBlank()) {

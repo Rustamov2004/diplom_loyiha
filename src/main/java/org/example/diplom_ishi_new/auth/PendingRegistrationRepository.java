@@ -12,4 +12,8 @@ public interface PendingRegistrationRepository extends JpaRepository<PendingRegi
     boolean existsByEmail(String email);
 
     boolean existsByUsername(String username);
+
+    void deleteByEmail(String email);
+
+    void deleteByUsername(String username);
 }

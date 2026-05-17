@@ -24,6 +24,7 @@
 
         <section class="edit-teacher-card">
             <form class="edit-teacher-form" th:action="@{/teachers/{id}/edit(id=${editTeacher.id})}" th:object="${teacherEditForm}" method="post">
+                <input type="hidden" th:field="*{faculty}">
                 <div class="edit-field wide">
                     <label for="fullName">F.I.Sh (To'liq ism-sharifi)</label>
                     <div class="edit-input-wrap">

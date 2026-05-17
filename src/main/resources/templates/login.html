@@ -34,13 +34,25 @@
             <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M11 7h2v7h-2V7zm0 9h2v2h-2v-2zm1-14a10 10 0 1 0 0 20 10 10 0 0 0 0-20z"/>
             </svg>
-            <span>Login yoki parol noto'g'ri.</span>
+            <span>Login, parol noto'g'ri yoki akkaunt bloklangan.</span>
         </div>
         <div th:if="${param.logout}" class="login-alert success">
             <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 13.8-3.6-3.6 1.4-1.4 2.2 2.2 4.8-4.8 1.4 1.4-6.2 6.2z"/>
             </svg>
             <span>Siz tizimdan muvaffaqiyatli chiqdingiz.</span>
+        </div>
+        <div th:if="${param.signupDisabled}" class="login-alert error">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M11 7h2v7h-2V7zm0 9h2v2h-2v-2zm1-14a10 10 0 1 0 0 20 10 10 0 0 0 0-20z"/>
+            </svg>
+            <span>Admin self registrationni vaqtincha o'chirib qo'ygan.</span>
+        </div>
+        <div th:if="${param.pendingApproval}" class="login-alert success">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 13.8-3.6-3.6 1.4-1.4 2.2 2.2 4.8-4.8 1.4 1.4-6.2 6.2z"/>
+            </svg>
+            <span>Ro'yxatdan o'tdingiz. Admin ruxsati berilgandan keyin mudir paneliga kira olasiz.</span>
         </div>
 
         <form th:action="@{/login}" method="post" class="login-form">
